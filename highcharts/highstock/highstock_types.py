@@ -143,6 +143,10 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "turboThreshold": int,
     "trackByArea": bool, 
   },
+  "stochastic": {
+    "linkedTo": basestring,
+    "params": dict,
+  },
   "candlestick": {
     "boostBlending": basestring,
     "boostThreshold": int,
