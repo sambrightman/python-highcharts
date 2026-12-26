@@ -34,6 +34,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     },
   "area": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "connectEnds": bool,
     "connectNulls": bool,
     "cropThreshold": int,
@@ -62,6 +64,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "arearange": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "connectNulls": bool,
     "cropThreshold": int,
     "dashStyle": basestring,
@@ -85,6 +89,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "areaspline": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "cropThreshold": int,
     "connectEnds": bool,
     "connectNulls": bool,
@@ -113,6 +119,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "areasplinerange": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "connectNulls": bool,
     "cropThreshold": int,
     "dashStyle": basestring,
@@ -120,6 +128,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "fillOpacity": float,
     "lineColor": (ColorObject, basestring, dict),
     "lineWidth": int,
+    "negativeColor": (ColorObject, basestring, dict),
+    "negativeFillColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointPlacement": [basestring, int, float],
     "pointStart": [int,basestring,datetime.datetime],
@@ -129,6 +139,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "bar": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": int,
     "borderWidth": [int, basestring],
@@ -160,6 +172,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "boxplot": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "colorByPoint": bool,
     "colors": list,
     "depth": [int, float],
@@ -191,6 +205,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "bubble": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": int,
     "borderWidth": int,
@@ -222,6 +238,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "column": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": int,
     "borderWidth": [int, basestring],
@@ -255,6 +273,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "columnrange": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": int,
     "borderWidth": [int, basestring],
@@ -288,6 +308,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "errorbar": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "colors": list,
     "colorByPoint": bool,
     "cursor": basestring,
@@ -318,6 +340,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "whiskerWidth": [float, int]
   },
   "gauge": {
+    "boostBlending": basestring,
     "dial": NotImplemented,
     "linkedTo": basestring,
     "negativeColor": (ColorObject, basestring, dict),
@@ -329,6 +352,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "heatmap": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": int,
     "borderWidth": [int, basestring],
@@ -340,6 +365,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "keys": list,
     "legendIndex": [int, float],
     "linkedTo": basestring,
+    "negativeColor": (ColorObject, basestring, dict),
     "rowsize": int,
     "shadow": [bool, dict], #shadow object
     "stickyTracking": bool,
@@ -347,6 +373,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "line": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "connectEnds": bool,
     "connectNulls": bool,
     "cropThreshold": int,
@@ -370,6 +398,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "pie": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
     "borderColor": (ColorObject, basestring, dict),
     "borderWidth": [int, basestring],
     "center": list,
@@ -381,6 +410,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "legendIndex": [int, basestring],
     "linkedTo": basestring,
     "minSize": [int, basestring],
+    "negativeColor": (ColorObject, basestring, dict),
     "shadow": [bool, dict],
     "showInLegend": bool,
     "size": [int,basestring],
@@ -389,6 +419,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "scatter": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "colorByPoint": bool,
     "cropThreshold": int,
     "dashStyle": basestring,
@@ -408,6 +440,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "series": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderWidth": [int, basestring],
     "connectEnds": bool,
     "connectNulls": bool,
@@ -415,6 +449,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "dashStyle": basestring,
     "lineWidth": int,
     "marker": (Marker, dict),
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointPlacement": [basestring, int, float],
     "pointStart": [int,basestring,datetime.datetime],
@@ -424,6 +459,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "spline": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "connectEnds": bool,
     "connectNulls": bool,
     "cropThreshold": int,
@@ -431,6 +468,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "lineWidth": int,
     "linkedTo": basestring,
     "marker": (Marker, dict),
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointPlacement": [basestring, int, float],
     "pointStart": [int,basestring,datetime.datetime],
@@ -442,6 +480,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "allowDrillToNode": bool,
     "allowPointSelect": bool,
     "alternateStartingDirection": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderWidth": [int, basestring],
     "colors": list,
@@ -456,6 +496,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "levelIsConstant": bool,
     "levels": (Levels, dict, list),
     "linkedTo": basestring,
+    "negativeColor": (ColorObject, basestring, dict),
     "shadow": [bool, dict],
     "stickyTracking": bool,
     "turboThreshold": int,
@@ -503,18 +544,19 @@ class OptionTypeError(Exception):
 class SeriesOptions(object):
     """Class for plotOptions"""
 
-    def __init__(self,series_type="line",supress_errors=False,**kwargs):
+    def __init__(self,series_type="line",suppress_errors=False,**kwargs):
         self.load_defaults(series_type)
-        self.process_kwargs(kwargs,series_type=series_type,supress_errors=supress_errors)
+        self.suppress_errors = suppress_errors
+        self.process_kwargs(kwargs,series_type=series_type)
 
     @staticmethod
     def __validate_options__(k,v,ov):
         if isinstance(ov,list):
             if isinstance(v,tuple(ov)): return True
             else:
-                raise OptionTypeError("Option Type Currently Not Supported: %s" % k)
+                raise OptionTypeError("Option Type Currently Not Supported: %s" % (k,))
         else:
-          if ov == NotImplemented: raise OptionTypeError("Option Type Currently Not Supported: %s" % k)
+          if ov == NotImplemented: raise OptionTypeError("Option Type Currently Not Supported: %s" % (k,))
           if isinstance(v,ov): return True
           else: return False
 
@@ -575,10 +617,11 @@ class SeriesOptions(object):
                         self.__dict__.update({k:v})
             else: 
                 print(k,v)
-                if not supress_errors: raise OptionTypeError("Option Type Mismatch: Expected: %s" % allowed_args[k])
+                if not self.suppress_errors:
+                    raise OptionTypeError("Option Type Mismatch: Expected: %s" % (allowed_args[k],))
                 
 
-    def process_kwargs(self,kwargs,series_type,supress_errors=False):
+    def process_kwargs(self,kwargs,series_type):
         allowed_args = PLOT_OPTION_ALLOWED_ARGS[series_type]
         allowed_args.update(PLOT_OPTION_ALLOWED_ARGS["common"])
 
@@ -605,7 +648,8 @@ class SeriesOptions(object):
                         self.__dict__.update({k:v})          
                 else: 
                     print(k,v)
-                    if not supress_errors: raise OptionTypeError("Option Type Mismatch: Expected: %s" % allowed_args[k])
+                    if not self.suppress_errors:
+                        raise OptionTypeError("Option Type Mismatch: Expected: %s" % (allowed_args[k],))
            
 
     def load_defaults(self,series_type): # not in use
@@ -621,7 +665,7 @@ class SeriesOptions(object):
 class Series(object):
     """Series class for input data """
 
-    def __init__(self, data, series_type="line", supress_errors=False, **kwargs):
+    def __init__(self, data, series_type="line", suppress_errors=False, **kwargs):
 
         # List of dictionaries. Each dict contains data and properties, 
         # which need to handle before construct the object for series 
@@ -664,7 +708,8 @@ class Series(object):
                     else:
                         self.__dict__.update({k:v})
                 else: 
-                    if not supress_errors: raise OptionTypeError("Option Type Mismatch: Expected: %s" % DATA_SERIES_ALLOWED_OPTIONS[k])
+                    if not suppress_errors:
+                        raise OptionTypeError("Option Type Mismatch: Expected: %s" % (DATA_SERIES_ALLOWED_OPTIONS[k],))
             
 
     def __options__(self):

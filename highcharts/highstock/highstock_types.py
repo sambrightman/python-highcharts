@@ -35,6 +35,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "zones": (Zones, dict),
     },
   "area": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "compare": basestring,
     "connectNulls": bool,
     "cropThreshold": int,
@@ -48,6 +50,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "lineWidth": int,
     "linkedTo": basestring,
     "marker": (Marker, dict),
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPlacement": [basestring, int, float],
@@ -61,6 +64,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "turboThreshold": int,
   },
   "arearange": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "compare": basestring,
     "connectNulls": bool,
     "cropThreshold": int,
@@ -73,6 +78,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "lineColor": (ColorObject, basestring, dict),
     "lineWidth": int,
     "linkedTo": basestring,
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPlacement": [basestring, int, float],
@@ -82,6 +88,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "turboThreshold": int,
   },
   "areaspline": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "cropThreshold": int,
     "compare": basestring,
     "connectNulls": bool,
@@ -95,6 +103,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "lineWidth": int,
     "linkedTo": basestring,
     "marker": (Marker, dict),
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPlacement": [basestring, int, float],
@@ -107,6 +116,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "trackByArea": bool,
   },
   "areasplinerange": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "cropThreshold": int,
     "compare": basestring,
     "connectNulls": bool,
@@ -120,6 +131,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "lineWidth": int,
     "linkedTo": basestring,
     "marker": (Marker, dict),
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPlacement": [basestring, int, float],
@@ -132,6 +144,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "trackByArea": bool, 
   },
   "candlestick": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "colors": list,
     "cropThreshold": int,
     "connectNulls": bool,
@@ -147,6 +161,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "linkedTo": basestring,
     "marker": (Marker, dict),
     "minPointLength": [int, float],
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPlacement": [basestring, int, float],
@@ -161,6 +176,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "trackByArea": bool, 
   },
   "column": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": int,
     "borderWidth": [int, basestring],
@@ -173,6 +190,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "keys": list,
     "linkedTo": basestring,
     "minPointLength": int,
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPadding": [float, int],
@@ -186,6 +204,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "turboThreshold": int,
   },
   "columnrange": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": int,
     "borderWidth": [int, basestring],
@@ -198,6 +218,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "keys": list,
     "linkedTo": basestring,
     "minPointLength": int,
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPadding": [float, int],
@@ -212,6 +233,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "flags": {
     "allowOverlapX": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "colors": list,
     "cropThreshold": int,
     "keys": list,
@@ -220,6 +243,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "lineWidth": int,
     "linkedTo": basestring,
     "onSeries": basestring,
+    "negativeColor": (ColorObject, basestring, dict),
     "pointIntervalUnit": basestring,
     "shadow": [bool, dict],
     "shape": basestring,
@@ -230,6 +254,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "useHTML": bool,
   },
   "line": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "compare": basestring,
     "connectNulls": bool,
     "cropThreshold": int,
@@ -241,6 +267,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "linecap": basestring,
     "linkedTo": basestring,
     "marker": (Marker, dict),
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPlacement": [basestring, int, float],
@@ -252,6 +279,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "turboThreshold": int,
   },
   "ohlc": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "colorByPoint": bool,
     "colors": list,
     "compare": basestring,
@@ -263,6 +292,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "lineWidth": int,
     "linkedTo": basestring,
     "minPointLength": int,
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPadding": [float, int],
@@ -275,7 +305,9 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "stacking": basestring,
     "turboThreshold": int,
   },
-   "polygon": {
+  "polygon": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "compare": basestring,
     "cropThreshold": int,
     "dashStyle": basestring,
@@ -283,6 +315,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "legendIndex": [int, float],
     "lineWidth": int,
     "linkedTo": basestring,
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPlacement": [basestring, int, float],
@@ -292,7 +325,9 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "stacking": basestring,
     "turboThreshold": int,
   },
-    "scatter": {
+  "scatter": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "compare": basestring,
     "cropThreshold": int,
     "dashStyle": basestring,
@@ -312,6 +347,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "turboThreshold": int,
   },
   "series": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "compare": basestring,
     "connectNulls": bool,
     "cropThreshold": int,
@@ -322,6 +359,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "lineWidth": int,
     "linkedTo": basestring,
     "marker": (Marker, dict),
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPlacement": [basestring, int, float],
@@ -332,6 +370,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "turboThreshold": int,
   },
   "spline": {
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "compare": basestring,
     "connectNulls": bool,
     "cropThreshold": int,
@@ -342,6 +382,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "lineWidth": int,
     "linkedTo": basestring,
     "marker": (Marker, dict),
+    "negativeColor": (ColorObject, basestring, dict),
     "pointInterval": int,
     "pointIntervalUnit": basestring,
     "pointPlacement": [basestring, int, float],
@@ -353,6 +394,8 @@ PLOT_OPTION_ALLOWED_ARGS = {
   },
   "sma": {
     "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
     "borderWidth": [int, basestring],
     "connectEnds": bool,
     "connectNulls": bool,
@@ -410,18 +453,19 @@ class OptionTypeError(Exception):
 class SeriesOptions(object):
     """Class for plotOptions"""
 
-    def __init__(self,series_type="line",supress_errors=False,**kwargs):
+    def __init__(self,series_type="line",suppress_errors=False,**kwargs):
         self.load_defaults(series_type)
-        self.process_kwargs(kwargs,series_type=series_type,supress_errors=supress_errors)
+        self.suppress_errors = suppress_errors
+        self.process_kwargs(kwargs,series_type=series_type)
 
     @staticmethod
     def __validate_options__(k,v,ov):
         if isinstance(ov,list):
             if isinstance(v,tuple(ov)): return True
             else:
-                raise OptionTypeError("Option Type Currently Not Supported: %s" % k)
+                raise OptionTypeError("Option Type Currently Not Supported: %s" % (k,))
         else:
-          if ov == NotImplemented: raise OptionTypeError("Option Type Currently Not Supported: %s" % k)
+          if ov == NotImplemented: raise OptionTypeError("Option Type Currently Not Supported: %s" % (k,))
           if isinstance(v,ov): return True
           else: return False
 
@@ -482,10 +526,11 @@ class SeriesOptions(object):
                         self.__dict__.update({k:v})
             else: 
                 print(k,v)
-                if not supress_errors: raise OptionTypeError("Option Type Mismatch: Expected: %s" % allowed_args[k])
+                if not self.suppress_errors:
+                    raise OptionTypeError("Option Type Mismatch: Expected: %s" % (allowed_args[k],))
                 
 
-    def process_kwargs(self,kwargs,series_type,supress_errors=False):
+    def process_kwargs(self,kwargs,series_type):
         allowed_args = PLOT_OPTION_ALLOWED_ARGS[series_type]
         allowed_args.update(PLOT_OPTION_ALLOWED_ARGS["common"])
 
@@ -512,7 +557,8 @@ class SeriesOptions(object):
                         self.__dict__.update({k:v})          
                 else: 
                     print(k,v)
-                    if not supress_errors: raise OptionTypeError("Option Type Mismatch: Expected: %s" % allowed_args[k])
+                    if not self.suppress_errors:
+                        raise OptionTypeError("Option Type Mismatch: Expected: %s" % (allowed_args[k],))
            
 
     def load_defaults(self,series_type): # not in use
@@ -528,7 +574,7 @@ class SeriesOptions(object):
 class Series(object):
     """Series class for input data """
 
-    def __init__(self,data,series_type="line",supress_errors=False,**kwargs):
+    def __init__(self,data,series_type="line",suppress_errors=False,**kwargs):
 
         # List of dictionaries. Each dict contains data and properties, 
         # which need to handle before construct the object for series 
@@ -569,7 +615,8 @@ class Series(object):
                     else:
                         self.__dict__.update({k:v})
                 else: 
-                    if not supress_errors: raise OptionTypeError("Option Type Mismatch: Expected: %s" % DATA_SERIES_ALLOWED_OPTIONS[k])
+                    if not suppress_errors:
+                        raise OptionTypeError("Option Type Mismatch: Expected: %s" % (DATA_SERIES_ALLOWED_OPTIONS[k],))
             
 
     def __options__(self):

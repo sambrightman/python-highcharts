@@ -110,6 +110,16 @@ class BaseOptions(object):
             return True
 
 
+class BoostOptions(BaseOptions):
+    ALLOWED_OPTIONS = {
+        "allowForce": bool,
+        "debug": dict,
+        "enabled": bool,
+        "seriesThreshold": int,
+        "useGPUTranslations": bool,
+        "usePreallocated": bool,
+    }
+
 class ChartOptions(BaseOptions):
     ALLOWED_OPTIONS = {
         "alignTicks": bool,
@@ -130,6 +140,8 @@ class ChartOptions(BaseOptions):
         "marginRight": int,
         "marginTop": int,
         "options3d": (Options3d, dict), 
+        "panning": [bool, dict],
+        "panKey": basestring,
         "plotBackgroundColor": (ColorObject, basestring, dict),
         "plotBackgroundImage": basestring,
         "plotBorderColor": (ColorObject, basestring, dict),

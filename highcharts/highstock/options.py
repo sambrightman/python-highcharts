@@ -118,6 +118,7 @@ class BoostOptions(BaseOptions):
         "enabled": bool,
         "seriesThreshold": int,
         "useGPUTranslations": bool,
+        "usePreallocated": bool,
     }
 
 class ChartOptions(BaseOptions):
@@ -140,6 +141,8 @@ class ChartOptions(BaseOptions):
         "marginRight": int,
         "marginTop": int,
         "options3d": (Options3d, dict), 
+        "panning": [bool, dict],
+        "panKey": basestring,
         "plotBackgroundColor": (ColorObject, basestring, dict),
         "plotBackgroundImage": basestring,
         "plotBorderColor": (ColorObject, basestring, dict),
