@@ -1,0 +1,93 @@
+"""Run the generated JavaScript for JSONP charts against a stub browser.
+
+Needs node on the PATH; no network access and no real Highcharts.
+"""
+import json
+import re
+import subprocess
+import unittest
+
+from highcharts import Highchart, Highstock
+
+try:
+    subprocess.check_output(['node', '--version'])
+    HAVE_NODE = True
+except (OSError, subprocess.CalledProcessError):
+    HAVE_NODE = False
+
+# Series passed to addSeries count as drawn once a redraw follows them.
+STUB = r"""
+var pending = [], drawn = [], callbacks = [], navigator_ = null;
+var chart = {
+  addSeries: function (s, redraw) { pending.push(s); if (redraw !== false) chart.redraw(); },
+  redraw: function () { drawn = drawn.concat(pending); pending = []; }
+};
+function Chart(option) { navigator_ = (option.navigator || {}).series || null; return chart; }
+var Highcharts = {setOptions: function () {}, StockChart: Chart, Chart: Chart};
+function $(f) { if (typeof f === 'function') { f(); } return {ready: function (g) { g(); }}; }
+$.getJSON = function (url, cb) { callbacks.push([url, cb]); };
+var document = {};
+"""
+FINISH = r"""
+// Responses may start further requests
+while (callbacks.length) { var c = callbacks.shift(); c[1]([[0, c[0]]]); }
+console.log(JSON.stringify({drawn: drawn, pending: pending, navigator: navigator_}));
+"""
+
+
+def run(chart):
+    chart.buildcontent()
+    scripts = re.findall(r'<script[^>]*>(.*?)</script>',
+                         chart._htmlcontent.decode('utf-8'), re.S)
+    source = STUB + max(scripts, key=len) + FINISH
+    process = subprocess.Popen(['node', '-'], stdin=subprocess.PIPE,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    out, err = process.communicate(source.encode('utf-8'))
+    if process.returncode:
+        raise AssertionError(err.decode('utf-8'))
+    return json.loads(out.decode('utf-8'))
+
+
+def loaded(result):
+    """Map series name to data, whether or not it was drawn."""
+    return {s['name']: s['data'] for s in result['drawn'] + result['pending']}
+
+
+@unittest.skipUnless(HAVE_NODE, 'needs node')
+class TestJsonp(unittest.TestCase):
+
+    CHARTS = (Highchart, Highstock)
+
+    def test_each_series_gets_its_own_data(self):
+        for cls in self.CHARTS:
+            chart = cls()
+            chart.add_data_from_jsonp('a', name='A')
+            chart.add_data_from_jsonp('b', name='B')
+            self.assertEqual(loaded(run(chart)), {'A': [[0, 'a']], 'B': [[0, 'b']]})
+
+    def test_series_options_are_kept(self):
+        chart = Highstock()
+        chart.add_data_from_jsonp('a', series_type='candlestick', name='A',
+                                  dataGrouping={'enabled': False})
+        result = run(chart)
+        series = (result['drawn'] + result['pending'])[0]
+        self.assertEqual(series['type'], 'candlestick')
+        self.assertEqual(series['dataGrouping'], {'enabled': False})
+
+    def test_positional_data_name_still_accepted(self):
+        """The released signature is (data_src, data_name, series_type, name)."""
+        for cls in self.CHARTS:
+            chart = cls()
+            chart.add_data_from_jsonp('a', 'json_data', 'line', 'A')
+            self.assertEqual(loaded(run(chart)), {'A': [[0, 'a']]})
+
+    def test_series_are_drawn_after_loading(self):
+        for cls in self.CHARTS:
+            chart = cls()
+            chart.add_data_from_jsonp('a', name='A')
+            result = run(chart)
+            self.assertEqual([s['name'] for s in result['drawn']], ['A'], cls.__name__)
+
+
+if __name__ == '__main__':
+    unittest.main()
