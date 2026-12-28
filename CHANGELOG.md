@@ -30,6 +30,7 @@ package.
   `vector`, `windbarb` and `xrange`.
 - Highmap: the series types `contour`, `flowmap`, `geoheatmap`, `pie`, `tiledwebmap`,
   `tilemap` and `variablepie`.
+- The `contour` type needs a browser with WebGPU.
 - The scripts that a series type needs are loaded automatically.
 - The options in Highcharts 13's own definitions, for series, axes, tooltips, legends,
   data labels, markers and most other groups.
