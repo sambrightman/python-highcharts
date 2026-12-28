@@ -66,3 +66,12 @@ def test_core_is_loaded_once(chart_class):
 
 def test_default_fixes_only_the_major_version():
     assert re.search(r'@\d+$', DEFAULT_CDN_URL)
+
+
+@pytest.mark.parametrize('create', CHARTS)
+def test_scripts_are_loaded_once(create):
+    """Reading htmlcontent builds the page, so do that more than once."""
+    chart = create()
+    chart.htmlcontent
+    scripts = highcharts_scripts(chart)
+    assert sorted(scripts) == sorted(set(scripts))

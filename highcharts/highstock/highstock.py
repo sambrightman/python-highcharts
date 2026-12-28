@@ -184,9 +184,10 @@ class Highstock(object):
         """add additional js script source(s)"""
         if isinstance(new_src, list):
             for h in new_src:
-                self.JSsource.append(h)
+                self.add_JSsource(h)
         elif isinstance(new_src, basestring):
-            self.JSsource.append(new_src)
+            if new_src not in self.JSsource:
+                self.JSsource.append(new_src)
         else:
             raise OptionTypeError("Option: %s Not Allowed For Series Type: %s" % type(new_src))
 
