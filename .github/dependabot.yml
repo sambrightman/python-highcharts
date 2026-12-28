@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  # The tools for the browser tests
+  - package-ecosystem: pip
+    directory: /tests/browser
+    schedule:
+      interval: weekly
+  # The Highcharts version in the browser tests. See the comment in package.json.
+  - package-ecosystem: npm
+    directory: /tests
+    schedule:
+      interval: weekly
