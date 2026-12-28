@@ -45,6 +45,8 @@ VERSION = json.loads((ROOT / 'tests/package.json').read_text())['dependencies'][
 FOLDERS = ['highcharts', 'stock', 'maps']  # there is no Python class for Gantt charts
 CLASSES = {'chart': Highchart, 'stockChart': Highstock, 'mapChart': Highmap}
 TYPES = {Highchart: highchart_types, Highstock: highstock_types, Highmap: highmap_types}
+# These hold data, not options with names that the package could know
+WHOLE_OPTIONS = [('chart', 'map'), ('data',), ('dataTable',), ('mapView',)]
 MAX_ITEMS = 5  # of each array. The rest of the data tells us nothing new.
 
 # Runs between Highcharts' scripts and the demo's
@@ -222,7 +224,7 @@ def to_python(value):
 
 def is_whole(path, value):
     """Whether a value only makes sense as a whole: a function, a color or a map."""
-    return is_js(value) or path[-1:] == ('mapData',) or path == ('chart', 'map') or (
+    return is_js(value) or path[-1:] == ('mapData',) or path in WHOLE_OPTIONS or (
         isinstance(value, dict) and bool({'linearGradient', 'radialGradient', 'pattern'} & set(value)))
 
 
@@ -274,11 +276,21 @@ def survives(chart, holder, path, value):
         return False
 
 
+def accepts_group(cls, name):
+    """Some groups are only added to the chart when they are set."""
+    try:
+        cls().set_options(name, {})
+    except KeyError:
+        return False
+    return True
+
+
 def set_option(cls, path, value):
     """Set one option. Return whether it is in the page."""
     chart = cls()
     chart.set_options(path[0], to_python(nest(path[1:], value)))
-    return survives(chart, chart.options, path, value)
+    holder = chart.setOptions if path[0] in chart.setOptions else chart.options
+    return survives(chart, holder, path, value)
 
 
 def set_series_option(cls, kind, path, value):
@@ -341,7 +353,7 @@ class Report:
         for key, value in options.items():
             if key == 'series':
                 continue
-            if key not in known and key not in ('colorAxis', 'lang', 'global', 'zAxis'):
+            if key not in known and not accepts_group(cls, key):
                 row = (cls.__name__, 'refused', key)
                 self.demos[row].add(demo)
                 self.reasons.setdefault(row, ('no such group of options', ''))
