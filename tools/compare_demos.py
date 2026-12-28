@@ -15,10 +15,12 @@ Otherwise Python changed the options.
 Time stands still and random numbers are the same in each. Most style sheets are left out,
 and so is the code around the demo's chart, but not the rest of its page, such as tables.
 
-See check_demos.py for what this needs, and about the demos' licence.
+It compares the text of the SVG. To see the differences, use --pictures. Do not publish the
+pictures: see check_demos.py about the demos' licence, and for what this needs.
 """
 import argparse
 import asyncio
+import base64
 import collections
 import json
 import os
@@ -180,7 +182,7 @@ def normal(drawing):
         match.group(), 'id-%d' % len(ids)), drawing)
 
 
-async def draw(browser, files, html):
+async def draw(browser, files, html, picture=False):
     page = await browser.new_page()
     errors, pending = [], set()
     page.on('request', pending.add)
@@ -207,7 +209,23 @@ async def draw(browser, files, html):
             except Exception as error:  # noqa: B902 (from the demo's own functions)
                 errors.append(str(error).splitlines()[0])
         result = await page.evaluate(RESULT)
+        if picture:
+            result['picture'] = await page.screenshot(full_page=True)
         return dict(result, drawing=normal(result['drawing']), errors=sorted(set(errors)))
+    finally:
+        await page.close()
+
+
+async def save_pictures(browser, files, original, python, path):
+    """Save a picture with the original on the left and the Python chart on the right."""
+    results = await asyncio.gather(*(
+        draw(browser, files, html, picture=True) for html in (original, python)))
+    page = await browser.new_page(viewport={'width': 2 * 1280 + 20, 'height': 100})
+    try:
+        await page.set_content('<body style="margin:0;display:flex;gap:20px;background:gray">%s' % (
+            ''.join('<img style="align-self:start" src="data:image/png;base64,%s">'
+                    % base64.b64encode(result['picture']).decode() for result in results)))
+        await page.screenshot(path=str(path), full_page=True)
     finally:
         await page.close()
 
@@ -234,7 +252,7 @@ def first_difference(a, b):
 
 
 async def compare(browser, files, demo, chart, html, own_code):
-    """Return the result and its explanation."""
+    """Return the result, its explanation, and the pages of the original and Python."""
     cls = CLASSES[chart['kind']]
     options = clean(demo, cls, chart['options'])
     options.get('chart', {}).pop('renderTo', None)
@@ -243,29 +261,30 @@ async def compare(browser, files, demo, chart, html, own_code):
             warnings.simplefilter('always')
             a, b, c, with_scripts = pages(cls, chart['kind'], options, html, own_code)
     except Exception as error:  # noqa: B902 (any error is a result)
-        return 'python error', ['%s: %s' % (type(error).__name__, error)]
+        return 'python error', ['%s: %s' % (type(error).__name__, error)], None
     notes = ['warning: %s' % w.message for w in caught]
+    html = a, b
     a, b = await asyncio.gather(draw(browser, files, a), draw(browser, files, b))
     if a['drawing'] and a['drawing'] == b['drawing'] and a['errors'] == b['errors']:
-        return 'same', notes + ['error in both: %s' % e for e in a['errors']]
+        return 'same', notes + ['error in both: %s' % e for e in a['errors']], html
     c = await draw(browser, files, c)
     if not a['drawing'] and not c['drawing']:
-        return 'original not drawn', a['errors']
+        return 'original not drawn', a['errors'], html
     same = b['drawing'] == c['drawing'] and b['errors'] == c['errors']
     other = a if same else c
     if same:
         d = await draw(browser, files, with_scripts)
         if d['drawing'] == a['drawing'] and d['errors'] == a['errors']:
-            return "same with the demo's scripts", notes
+            return "same with the demo's scripts", notes, html
     notes += ['error: %s' % e for e in b['errors'] if e not in other['errors']]
     notes += ['only in the original: %s' % e for e in other['errors'] if e not in b['errors']]
     notes += list(differences(other['options'], b['options']))[:8]
     if other['drawing'] != b['drawing']:
         notes.append('drawing: ' + first_difference(other['drawing'], b['drawing']))
-    return 'scripts differ' if same else 'options differ', notes
+    return 'scripts differ' if same else 'options differ', notes, html
 
 
-async def compare_all(cache, pattern, recapture):
+async def compare_all(cache, pattern, recapture, pictures):
     from playwright.async_api import async_playwright
     saved = cache / 'captured-full.json'
     if recapture or not saved.exists():
@@ -288,9 +307,13 @@ async def compare_all(cache, pattern, recapture):
                 result = await compare(browser, files, demo, chart, html, own_code)
                 if result[0].endswith('differ'):  # simulations depend on the timing
                     result = await compare(browser, files, demo, chart, html, own_code)
+                if pictures and result[0].endswith('differ'):
+                    path = pictures / ('%s-%s-%d.png' % (folder, name, index))
+                    await save_pictures(browser, files, *result[2], path)
+                    result[1].append('picture: %s' % path)
             except Exception as error:  # noqa: B902 (one demo must not stop the rest)
                 result = 'failed', [str(error).splitlines()[0]]
-        results[demo, index] = result
+        results[demo, index] = result[:2]
 
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(channel=os.environ.get('BROWSER_CHANNEL'))
@@ -308,11 +331,16 @@ def main():
     parser.add_argument('--capture', action='store_true', help='run the demos again')
     parser.add_argument('--cache', type=Path, help='where to keep the downloaded files',
                         default=Path(tempfile.gettempdir()) / 'python-highcharts-demos')
+    parser.add_argument('--pictures', type=Path, metavar='FOLDER',
+                        help='save the original and Python chart side by side if they differ')
     args = parser.parse_args()
+    if args.pictures:
+        args.pictures.mkdir(parents=True, exist_ok=True)
     cache = args.cache / VERSION
     cache.mkdir(parents=True, exist_ok=True)
 
-    results = asyncio.run(compare_all(cache, args.pattern, args.capture))
+    results = asyncio.run(compare_all(
+        cache, args.pattern, args.capture, args.pictures))
     counts = collections.Counter(result for result, notes in results.values())
     print('%d charts of %d demos: %s' % (len(results), len({demo for demo, i in results}), ', '.join(
         '%d %s' % (count, result) for result, count in counts.most_common())))
