@@ -83,6 +83,7 @@ class Highmap(object):
         self.data_is_coordinate = False
         # Data from jsonp
         self.jsonp_data_flag = False
+        self.jsonp_data_sources = [] # (variable name, url) of each JSONP series
 
         # Set drilldown data
         self.drilldown_data = []
@@ -243,11 +244,18 @@ class Highmap(object):
         the data_src is the https link for data using jsonp
         """
         self.jsonp_data_flag = True
-        self.jsonp_data_url = json.dumps(data_src)
         if data_name == 'data':
             data_name = 'json_'+ data_name
-        self.jsonp_data = data_name
-        self.add_data_set(RawJavaScriptText(data_name), series_type, name=name, **kwargs)
+
+        # Every source needs its own variable, as they are all in scope together
+        used = [name_ for name_, url in self.jsonp_data_sources]
+        unique_name, count = data_name, 1
+        while unique_name in used:
+            count += 1
+            unique_name = '%s_%d' % (data_name, count)
+
+        self.jsonp_data_sources.append((unique_name, json.dumps(data_src)))
+        self.add_data_set(RawJavaScriptText(unique_name), series_type, name=name, **kwargs)
 
 
     def add_JSscript(self, js_script, js_loc):

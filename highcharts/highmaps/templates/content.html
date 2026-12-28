@@ -9,10 +9,10 @@
             $.getJSON({{chart.jsonp_map_url}}, function ({{chart.map}})
                 {
         {% endif %}
-        {% if chart.jsonp_data_flag %}
-            $.getJSON({{chart.jsonp_data_url}}, function ({{chart.jsonp_data}})
+        {% for data_name, data_url in chart.jsonp_data_sources %}
+            $.getJSON({{data_url}}, function ({{data_name}})
                 {
-        {% endif %} 
+        {% endfor %}
 
 {% endblock body_head %}
 
@@ -50,8 +50,8 @@
         {% if chart.jsonp_map_flag %}
             });
         {% endif %} 
-        {% if chart.jsonp_data_flag %}
+        {% for source in chart.jsonp_data_sources %}
             });
-        {% endif %} 
+        {% endfor %}
 
 {% endblock body_end %}

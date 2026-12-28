@@ -7,7 +7,7 @@ import re
 import subprocess
 import unittest
 
-from highcharts import Highchart, Highstock
+from highcharts import Highchart, Highmap, Highstock
 from highcharts.highstock.highstock import OptionTypeError
 
 try:
@@ -23,8 +23,12 @@ var chart = {
   addSeries: function (s, redraw) { pending.push(s); if (redraw !== false) chart.redraw(); },
   redraw: function () { drawn = drawn.concat(pending); pending = []; }
 };
-function Chart(option) { navigator_ = (option.navigator || {}).series || null; return chart; }
-var Highcharts = {setOptions: function () {}, StockChart: Chart, Chart: Chart};
+function Chart(option) {
+  navigator_ = (option.navigator || {}).series || null;
+  if (Array.isArray(option.series)) { drawn = drawn.concat(option.series); }
+  return chart;
+}
+var Highcharts = {setOptions: function () {}, StockChart: Chart, Chart: Chart, Map: Chart};
 function $(f) { if (typeof f === 'function') { f(); } return {ready: function (g) { g(); }}; }
 $.getJSON = function (url, cb) { callbacks.push([url, cb]); };
 var document = {};
@@ -57,7 +61,7 @@ def loaded(result):
 @unittest.skipUnless(HAVE_NODE, 'needs node')
 class TestJsonp(unittest.TestCase):
 
-    CHARTS = (Highchart, Highstock)
+    CHARTS = (Highchart, Highmap, Highstock)
 
     def test_each_series_gets_its_own_data(self):
         for cls in self.CHARTS:
@@ -67,19 +71,18 @@ class TestJsonp(unittest.TestCase):
             self.assertEqual(loaded(run(chart)), {'A': [[0, 'a']], 'B': [[0, 'b']]})
 
     def test_series_options_are_kept(self):
-        chart = Highstock()
-        chart.add_data_from_jsonp('a', series_type='candlestick', name='A',
-                                  dataGrouping={'enabled': False})
-        result = run(chart)
-        series = (result['drawn'] + result['pending'])[0]
-        self.assertEqual(series['type'], 'candlestick')
-        self.assertEqual(series['dataGrouping'], {'enabled': False})
+        for cls, kind in ((Highchart, 'area'), (Highmap, 'heatmap'), (Highstock, 'candlestick')):
+            chart = cls()
+            chart.add_data_from_jsonp('a', series_type=kind, name='A', visible=False)
+            result = run(chart)
+            series = (result['drawn'] + result['pending'])[0]
+            self.assertEqual((series['type'], series['visible']), (kind, False))
 
     def test_positional_data_name_still_accepted(self):
         """The released signature is (data_src, data_name, series_type, name)."""
-        for cls in self.CHARTS:
+        for cls, kind in ((Highchart, 'line'), (Highmap, 'map'), (Highstock, 'line')):
             chart = cls()
-            chart.add_data_from_jsonp('a', 'json_data', 'line', 'A')
+            chart.add_data_from_jsonp('a', 'json_data', kind, 'A')
             self.assertEqual(loaded(run(chart)), {'A': [[0, 'a']]})
 
     def test_different_data_names(self):
@@ -108,6 +111,23 @@ class TestJsonp(unittest.TestCase):
                 result = run(chart)
                 self.assertEqual(loaded(result), {'inline': [[0, 1]], 'remote': [[0, 'a']]})
                 self.assertEqual(result['pending'], [])
+
+    def test_map_scripts_can_use_the_data(self):
+        """Highmap scripts run after loading, so they can change the data by name."""
+        chart = Highmap()
+        chart.add_data_from_jsonp('a', data_name='first', name='A')
+        chart.add_data_from_jsonp('b', data_name='second', name='B')
+        chart.add_JSscript('first.push(1); second.push(2);', 'head')
+        self.assertEqual(loaded(run(chart)), {'A': [[0, 'a'], 1], 'B': [[0, 'b'], 2]})
+
+    def test_map_and_data_from_jsonp(self):
+        chart = Highmap()
+        chart.add_data_from_jsonp('a', name='A')
+        chart.add_data_from_jsonp('b', name='B')
+        chart.set_map_source('m', jsonp_map=True)
+        result = run(chart)
+        self.assertEqual(loaded(result), {'A': [[0, 'a']], 'B': [[0, 'b']]})
+        self.assertEqual(result['drawn'][0]['mapData'], [[0, 'm']])
 
     def test_navigator_uses_first_source(self):
         chart = Highstock()
