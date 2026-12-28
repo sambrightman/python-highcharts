@@ -39,7 +39,7 @@ options = {
         'x': 100,
         'y': 70,
         'floating': True,
-        'backgroundColor': "(Highcharts.theme && Highcharts.theme.legendBackgroundColor) || '#FFFFFF'",
+        'backgroundColor': 'var(--highcharts-background-color)',
         'borderWidth': 1
     },
     'plotOptions': {

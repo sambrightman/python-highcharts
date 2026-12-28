@@ -235,6 +235,18 @@ chart.save_file()
 
 ```
 
+## Dark mode
+
+Charts follow the dark mode of the reader's system. Colors that you set stay as they are, so a white
+legend can end up with light text. Use Highcharts' own colors, which follow the mode, or keep the
+whole chart light:
+
+```python
+chart.set_options('legend', {'backgroundColor': 'var(--highcharts-background-color)'})
+
+chart.set_options('palette', {'colorScheme': 'light'})
+```
+
 ## Jupyter/IPython notebook
 
 To render charts in Jupyter notebooks, simply put the chart object on the last line of a cell:
@@ -247,6 +259,8 @@ chart.add_data_set(data, 'spline', 'Temperature', marker={'enabled': False})
 
 chart
 ```
+
+To fill the width of the cell, use `chart.set_options('chart', {'width': '100%'})`.
 
 ### Example notebooks:
 
@@ -362,7 +376,9 @@ chart.set_dict_options(options)
 
 ```
 
-The map data is set by set_map_source function. It is recommended to use the map collection on highcharts: http://code.highcharts.com/mapdata/
+The map data is set by set_map_source function. It is recommended to use Highcharts' map collection, which is listed here: https://code.highcharts.com/mapdata/
+
+Load the maps from jsDelivr, as below. Browsers often cannot load them from code.highcharts.com.
 
 For the map properties visit: http://www.highcharts.com/docs/maps/map-collection
 
@@ -371,7 +387,7 @@ The default setting is to use the Highchart Javascript map.
 ```python
 
 # set_map_source requires a least one argument: the map data url
-chart.set_map_source('https://code.highcharts.com/mapdata/countries/us/us-all-all.js', jsonp_map = False)
+chart.set_map_source('https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/us/us-all-all.js', jsonp_map = False)
 ```
 
 However, the better practice is to load map data using function in highmap_helper library 
@@ -380,7 +396,7 @@ and convert it in preparation to be added directly by the add_map or add_data_se
 ```python
 from highmap_helper import jsonp_loader, js_map_loader, geojson_handler
 
-map_url = 'https://code.highcharts.com/mapdata/countries/us/us-all-all.js'
+map_url = 'https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/us/us-all-all.js'
 
 # Load .js format map data from the source and convert to GeoJSON object
 geojson = js_map_loader(map_url)
@@ -524,7 +540,7 @@ chart.add_data_from_jsonp(data_url, 'json_data', 'map', 'Unemployment rate',
 )
 chart.add_data_set(RawJavaScriptText('[lines[0]]'), 'mapline', 'State borders', color = 'white')
 chart.add_data_set(RawJavaScriptText('[lines[1]]'), 'mapline', 'Separator', color = 'gray')
-chart.set_map_source('https://code.highcharts.com/mapdata/countries/us/us-all-all.js', jsonp_map = False)
+chart.set_map_source('https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/us/us-all-all.js', jsonp_map = False)
 chart.add_JSscript("var lines = Highcharts.geojson(Highcharts.maps['countries/us/us-all-all'], 'mapline');", 'head')
 chart.add_JSscript("Highcharts.each(geojson, function (mapPoint) {\
     mapPoint.name = mapPoint.name + ', ' + mapPoint.properties['hc-key'].substr(3, 2);\
@@ -608,7 +624,7 @@ chart.set_dict_options(options)
 
 # read data and map directly from url
 data_url = 'https://www.highcharts.com/samples/data/us-counties-unemployment.json'
-map_url = 'https://code.highcharts.com/mapdata/countries/us/us-all-all.js'
+map_url = 'https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/us/us-all-all.js'
 
 data = json_loader(data_url)
 geojson = js_map_loader(map_url)

@@ -128,24 +128,27 @@ def draw(browser, cdn_url, get_script):
                 message.type, message.text, message.location['url'])))
     page.on('requestfailed', lambda request: errors.append('failed: %s' % request.url))
 
-    def draw(chart, series_count=None):
-        html = chart.htmlcontent
+    def draw(chart, series_count=None, in_frame=False):
+        """in_frame shows the chart like a notebook does."""
+        html = '<!DOCTYPE html>' + chart.iframe if in_frame else chart.htmlcontent
         page.route('**/*', lambda route: answer(route, get_script))
         page.route(PAGE_URL, lambda route: route.fulfill(content_type='text/html', body=html))
         page.goto(PAGE_URL)
+        draw.frame = page.frames[-1]  # the page itself, if it has no other
         count = len(chart.data_temp) if series_count is None else series_count
         try:
-            page.wait_for_function(
+            draw.frame.wait_for_function(
                 '''count => window.Highcharts && Highcharts.charts.some(chart => chart &&
                    chart.hasRendered && chart.series.length >= count)''', arg=count, timeout=10000)
         except Exception as error:
             errors.append(str(error).splitlines()[0])
         page.wait_for_load_state('networkidle')
         assert errors == []
-        return page.evaluate('''() => Highcharts.charts.find(Boolean).series.map(series => ({
+        return draw.frame.evaluate('''() => Highcharts.charts.find(Boolean).series.map(series => ({
             name: series.name, type: series.type, points: (series.points || []).length,
             navigator: series.options.className === 'highcharts-navigator-series'}))''')
 
     draw.page = page
+    draw.errors = errors
     yield draw
     page.close()

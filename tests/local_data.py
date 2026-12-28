@@ -1,6 +1,7 @@
 """Local copies of the data the examples load, served in place of the network."""
 import io
 import json
+import re
 
 from future.standard_library import install_aliases
 install_aliases()
@@ -19,7 +20,7 @@ def feature(kind, coordinates, **properties):
 
 
 def map_script(name):
-    """Mimic the files in https://code.highcharts.com/mapdata/."""
+    """Mimic the files in Highcharts' map collection."""
     square = [[0, 0], [0, 10], [10, 10], [0, 0]]
     features = [
         feature('Polygon', [square], **{'name': 'Alabama', 'hc-key': 'us-al'}),
@@ -54,8 +55,9 @@ DATA = [
 
 
 def body_for(url):
-    if '/mapdata/' in url and url.endswith('.js'):
-        return map_script(url.split('/mapdata/')[1][:-len('.js')])
+    map_name = re.search(r'/(?:mapdata|map-collection@\d+)/([^?]+)\.js(?:\?|$)', url)
+    if map_name:
+        return map_script(map_name.group(1))
     if url.endswith('/end-tag.js'):
         return 'var tag = "</script>";'
     if '/npm/highcharts@' in url or 'jquery' in url:

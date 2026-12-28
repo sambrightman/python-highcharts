@@ -726,7 +726,7 @@ class Zones(ArrayObject):
     "color": (ColorObject, basestring, dict),
     "dashStyle": basestring,
     "fillColor": (ColorObject, basestring, dict),
-    "value": [int, float],
+    "value": [int, float, datetime.datetime],
     }
 
 class Levels(ArrayObject):

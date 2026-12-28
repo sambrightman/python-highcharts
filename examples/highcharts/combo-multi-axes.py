@@ -83,7 +83,7 @@ options = {
         'verticalAlign': 'top',
         'y': 55,
         'floating': True,
-        'backgroundColor': "(Highcharts.theme && Highcharts.theme.legendBackgroundColor) || '#FFFFFF'"
+        'backgroundColor': 'var(--highcharts-background-color)'
     },
 }
 H.set_dict_options(options)

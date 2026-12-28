@@ -5,6 +5,23 @@ existing charts or code, such as a new major version of Highcharts. The third go
 fixes and newly supported options. Minor Highcharts releases need no release of this
 package.
 
+## 0.6.1 (2026-12-28)
+
+### Fixed
+
+- Charts in notebooks stayed at "Loading...." if they were 3D and had a color such as
+  `#ff0000`, or if their JavaScript had `//` comments or left out semicolons.
+- A chart `width` in percent, such as `100%`, raised an error in notebooks and drew nothing
+  in saved pages. It now fills that part of the notebook's cell or the page.
+- Datetimes in `zones` raised an error in Highchart and Highstock.
+- Programs built with PyInstaller include the page templates.
+- The example notebooks work again, and their saved charts are up to date.
+- The heatmap example drew a line.
+- The map examples load their maps from jsDelivr. Highcharts' own server refuses many requests
+  from browsers, so maps stayed at "Loading....", and clicking a state often did nothing.
+- The map drilldown example turned the first map upside down after going back to it.
+- The legends of some examples could not be read in dark mode.
+
 ## 0.6.0 (2026-12-28)
 
 ### Changed
@@ -92,6 +109,8 @@ The first release of this fork. Changes since python-highcharts 0.4.2:
 ### Changed
 
 - Charts load Highcharts 13 instead of 6. Use `cdn_url` to choose another version.
+- Charts follow the dark mode of the reader's system, as Highcharts 13 does. The README tells how
+  to keep them light.
 - Scripts come from jsDelivr instead of code.highcharts.com.
 - Series are part of the chart's options, instead of being added after it is created.
   Automatic axis scales can differ slightly.

@@ -1,11 +1,12 @@
 """Draw charts with the real Highcharts."""
+import datetime
 import urllib.request
 
 import pytest
 
 from highcharts import Highchart, Highmap, Highstock
 from series_data import ALL_TYPES, PRICES, chart_with, type_name
-from test_examples import EXAMPLES, example_name
+from test_examples import EXAMPLES, NOTEBOOKS, example_name
 
 DATA_URL = 'https://example.com/jsonp?filename=%s&callback=?'
 
@@ -17,6 +18,71 @@ def names(series):
 @pytest.mark.parametrize('path', EXAMPLES, ids=example_name)
 def test_example(draw, cdn_url, run_example, path):
     assert draw(run_example(path))
+
+
+@pytest.mark.parametrize('path', NOTEBOOKS, ids=example_name)
+def test_notebook(draw, cdn_url, run_notebook, path):
+    assert draw(run_notebook(path), in_frame=True)
+
+
+def test_map_drilldown_example(draw, cdn_url, run_notebook):
+    """Clicking a state loads its map. The first map is the same after going back."""
+    path = [path for path in NOTEBOOKS if path.endswith('map-drilldown.ipynb')][0]
+    draw(run_notebook(path), in_frame=True)
+    position = """() => {
+        const {a, d, e, f} = Highcharts.charts[0].series[0].points[0].graphic.element.getScreenCTM();
+        return [a, d, e, f].map(Math.round);  // d is negative if it is upside down
+    }"""
+    before = draw.frame.evaluate(position)
+    draw.frame.click('.highcharts-point.highcharts-key-us-ak')
+    draw.frame.wait_for_function("Highcharts.charts[0].series[0].name === 'Alaska'", timeout=5000)
+    draw.page.wait_for_timeout(1000)  # for the animations
+    draw.frame.evaluate('Highcharts.charts[0].drillUp()')
+    draw.frame.wait_for_function("Highcharts.charts[0].series[0].name === 'USA'", timeout=5000)
+    draw.page.wait_for_timeout(1000)
+    assert draw.frame.evaluate(position) == before
+    assert draw.errors == []
+
+
+def test_heatmap_example(draw, cdn_url, run_example):
+    path = [path for path in EXAMPLES if path.endswith('heatmap.py')][0]
+    assert draw(run_example(path))[0]['type'] == 'heatmap'
+
+
+@pytest.mark.parametrize('cls, kind', [(Highchart, 'pie'), (Highstock, 'column'), (Highmap, 'pie')])
+def test_3d_in_a_frame(draw, cdn_url, cls, kind):
+    """A # in a color does not cut the page short."""
+    chart = cls()
+    chart.set_options('chart', {'options3d': {'enabled': True, 'alpha': 45}})
+    chart.set_options('colors', ['#ff0000'])
+    chart.add_data_set([[1, 1], [2, 2]], kind, 'A')
+    assert names(draw(chart, in_frame=True)) == ['A']
+    assert draw.frame.evaluate('Highcharts.charts[0].series[0].points[0].color') == '#ff0000'
+
+
+@pytest.mark.parametrize('in_frame', [False, True], ids=['page', 'frame'])
+@pytest.mark.parametrize('percent, width', [('100%', 1000), ('50%', 500)])
+def test_width_in_percent(draw, cdn_url, chart_class, in_frame, percent, width):
+    chart = chart_class()
+    chart.set_options('chart', {'width': percent, 'height': 300})
+    chart.add_data_set([[0, 1, 2], [1, 2, 3]], 'heatmap' if chart_class is Highmap else 'line', 'A')
+    draw.page.set_viewport_size({'width': 1000 + (16 if in_frame else 0), 'height': 600})
+    assert names(draw(chart, in_frame=in_frame)) == ['A']  # 16 is the margins around a frame
+    assert draw.frame.evaluate('Highcharts.charts[0].chartWidth') == width
+
+
+@pytest.mark.parametrize('cls', [Highchart, Highstock])
+def test_dates_in_zones(draw, cdn_url, cls):
+    chart = cls()
+    start = datetime.datetime(2017, 3, 1)
+    chart.set_options('xAxis', {'type': 'datetime'})
+    chart.add_data_set([[start + datetime.timedelta(day), day] for day in range(9)], 'line', 'A',
+                       zoneAxis='x', zones=[
+                           {'value': start + datetime.timedelta(4), 'color': 'red'}, {'color': 'blue'}])
+    draw(chart)
+    assert draw.page.evaluate(
+        'Highcharts.charts[0].series[0].points.map(point => point.color)'
+    ) == ['red'] * 4 + ['blue'] * 5
 
 
 @pytest.mark.parametrize('cls, kind, filename', [
@@ -103,6 +169,19 @@ def test_data_from_a_table(draw, cdn_url):
     chart = Highchart()
     chart.set_options('data', {'csv': 'x,A\n1,2\n2,3'})
     assert names(draw(chart, series_count=1)) == ['A']
+
+
+@pytest.mark.parametrize('palette, color', [
+    ({}, 'rgb(20, 20, 20)'), ({'colorScheme': 'light'}, 'rgb(255, 255, 255)')], ids=['dark', 'light'])
+def test_dark_mode(draw, cdn_url, chart_class, palette, color):
+    """Charts follow the system's dark mode, unless they are told not to."""
+    chart = chart_class()
+    chart.set_options('palette', palette)
+    chart.add_data_set([[0, 1, 2], [1, 2, 3]], 'heatmap' if chart_class is Highmap else 'line', 'A')
+    draw.page.emulate_media(color_scheme='dark')
+    draw(chart)
+    assert draw.page.evaluate(
+        "getComputedStyle(document.querySelector('.highcharts-background')).fill") == color
 
 
 def test_map_view(draw, cdn_url):

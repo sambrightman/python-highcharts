@@ -9,12 +9,11 @@ from jinja2 import Environment, PackageLoader
 
 import io
 import json, uuid
-import re
 import datetime
 import urllib.request, urllib.error, urllib.parse
-import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
 from ..definitions import CALCULATED_TYPES, add_option_scripts, add_series_scripts
+from ..frame import iframe, options_for_page
 from ..passthrough import (
     FREE_GROUPS, add_group_files, add_type_options, clear_group, restore_group,
     set_group)
@@ -368,7 +367,7 @@ class Highchart(object):
         """build HTML content only, no header or body tags"""
 
         self.buildcontainer()
-        self.option = json.dumps(self.options, cls = HighchartsEncoder)
+        self.option = json.dumps(options_for_page(self), cls = HighchartsEncoder)
         self.setoption = json.dumps(self.setOptions, cls = HighchartsEncoder)
         self.data = json.dumps(self.data_temp, cls = HighchartsEncoder)
 
@@ -444,20 +443,7 @@ class Highchart(object):
 
     @property
     def iframe(self):
-        htmlsrcdoc = html.escape(self.htmlcontent)
-        htmlsrcdoc = re.sub('\\n', ' ', htmlsrcdoc)
-        htmlsrcdoc = re.sub(' +', ' ', htmlsrcdoc)
-        width = int(self.options['chart'].__dict__['width']) if self.options['chart'].__dict__.get('width') else 820
-        height = int(self.options['chart'].__dict__['height']) if self.options['chart'].__dict__.get('height') else 520
-
-        if self.options['chart'].__dict__.get('options3d'):
-            if len(htmlsrcdoc) < 99965000 :
-                return '<iframe style="border:0;outline:none;overflow:hidden" src="data:text/html,'+ htmlsrcdoc + '" height=' + str(height) + \
-                        ' width=' + str(width) + '></iframe>'
-            else:
-                return '<iframe style="border:0;outline:none;overflow:hidden" srcdoc="'+ htmlsrcdoc + '" height='+ str(height) + ' width=' + str(width) + '></iframe>'
-        else:
-            return '<iframe style="border:0;outline:none;overflow:hidden" srcdoc="'+ htmlsrcdoc + '" height='+ str(height) + ' width=' + str(width) + '></iframe>'
+        return iframe(self)
 
 
     def __str__(self):

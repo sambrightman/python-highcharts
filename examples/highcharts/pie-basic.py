@@ -53,7 +53,7 @@ H.add_data_set(data, 'pie', 'Browser share', allowPointSelect=True,
                     'enabled': False,
                     'format': '<b>{point.name}</b>: {point.percentage:.1f} %',
                     'style': {
-                        'color': "(Highcharts.theme && Highcharts.theme.contrastTextColor) || 'black'"
+                        'color': 'var(--highcharts-neutral-color-80)'
                     }
                 }
             )

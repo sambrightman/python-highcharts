@@ -28,7 +28,7 @@ options = {
         'title': {
             'text': 'Unemployment<br>rate',
             'style': {
-                'color': "(Highcharts.theme && Highcharts.theme.textColor) || 'black'"
+                'color': 'var(--highcharts-neutral-color-80)'
             }
         },
         'layout': 'vertical',
@@ -36,7 +36,7 @@ options = {
         'floating': True,
         'valueDecimals': 0,
         'valueSuffix': '%',
-        'backgroundColor': "(Highcharts.theme && Highcharts.theme.legendBackgroundColor) || 'rgba(255, 255, 255, 0.85)'",
+        'backgroundColor': 'var(--highcharts-background-color)',
         'symbolRadius': 0,
         'symbolHeight': 14
     },
@@ -103,7 +103,7 @@ Load data and map data directly from url using jsonp_loader and js_map_loader
     https://code.highcharts.com/mapdata/. Map data from other sources are not guaranteed
 """
 data_url = 'https://www.highcharts.com/samples/data/us-counties-unemployment.json'
-map_url = 'https://code.highcharts.com/mapdata/countries/us/us-all-all.js'
+map_url = 'https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/us/us-all-all.js'
 data = json_loader(data_url)
 geojson = js_map_loader(map_url)
 
