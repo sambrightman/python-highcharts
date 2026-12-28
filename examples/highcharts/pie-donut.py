@@ -99,7 +99,7 @@ for i in range(len(data)):
         versionsData.append({
             'name': data[i]['drilldown']['categories'][j],
             'y': data[i]['drilldown']['data'][j],
-            'color': 'Highcharts.Color(' + data[i]['color'] + ').brighten(' + str(brightness) + ').get()'
+            'color': 'Highcharts.color(' + data[i]['color'] + ').brighten(' + str(brightness) + ').get()'
         })
         
 H.set_dict_options(options)

@@ -6,6 +6,7 @@ from future.standard_library import install_aliases
 install_aliases()
 import urllib.request
 from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlparse
 from urllib.response import addinfourl
 
 TIMES = [1500000000000 + day * 86400000 for day in range(60)]
@@ -39,8 +40,10 @@ DATA = [
     ('us-capitals.json', [{'abbrev': 'AL', 'parentState': 'Alabama', 'capital': 'Montgomery',
                            'lat': 32.38, 'lon': -86.3, 'population': 205764}]),
     ('us-counties-unemployment.json', [{'code': 'us-al-001', 'name': 'Autauga', 'value': 6.3}]),
+    ('us-population-density.json', [{'code': 'al', 'value': 94.65}]),
     ('large-dataset.json', {'pointStart': TIMES[0], 'pointInterval': 3600000, 'data': [1, 2, 3]}),
     ('range.json', [[t, 1.5, 9.5] for t in TIMES]),
+    ('from-sql.php', [[t, 10, 12, 9, 11] for t in TIMES]),
     ('ohlcv.json', [[t, 10, 12, 9, 11, 5000] for t in TIMES]),
     ('ohlc.json', [[t, 10, 12, 9, 11] for t in TIMES]),
     ('.json', [[t, 1.5] for t in TIMES]),
@@ -50,11 +53,12 @@ DATA = [
 def body_for(url):
     if '/mapdata/' in url and url.endswith('.js'):
         return map_script(url.split('/mapdata/')[1][:-len('.js')])
-    path = url.split('filename=')[-1].split('&')[0]
+    query = parse_qs(urlparse(url).query)
+    path = query.get('filename', [urlparse(url).path])[0]
     for ending, data in DATA:
         if path.endswith(ending):
             text = json.dumps(data)
-            return '/* comment */\ncallback(%s);' % text if 'jsonp.php' in url else text
+            return '/* comment */\ncallback(%s);' % text if 'callback' in query else text
     raise AssertionError('No local data for %s' % url)
 
 

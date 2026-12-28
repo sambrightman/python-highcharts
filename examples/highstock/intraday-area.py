@@ -24,7 +24,7 @@ H.add_data_set(data, 'area', 'AAPL', gapSize = 5,
                     },
                     'stops' : [
                         [0, 'Highcharts.getOptions().colors[0]'],
-                        [1, 'Highcharts.Color(Highcharts.getOptions().colors[0]).setOpacity(0).get("rgba")']
+                        [1, 'Highcharts.color(Highcharts.getOptions().colors[0]).setOpacity(0).get("rgba")']
                     ]
                 },
                 threshold =  None)
