@@ -14,7 +14,7 @@ import datetime
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
 from ..definitions import CALCULATED_TYPES, add_series_scripts
-from ..passthrough import FREE_GROUPS, set_group
+from ..passthrough import FREE_GROUPS, add_group_files, set_group
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, CreditsOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -292,9 +292,12 @@ class Highstock(object):
 
     def set_options(self, option_type, option_dict, force_options=False):
         """set plot options """
+        if option_type == 'navigation':
+            for name in option_dict:
+                add_group_files(self, 'navigation.' + name)
         if force_options:
             self.options[option_type].update(option_dict)
-        elif option_type in FREE_GROUPS + ['colorAxis']:
+        elif option_type in FREE_GROUPS + ['colorAxis', 'stockTools']:
             set_group(self, option_type, option_dict, RawJavaScriptText)
         elif (option_type == 'yAxis' or option_type == 'xAxis') and isinstance(option_dict, list):
             # For multi-Axis

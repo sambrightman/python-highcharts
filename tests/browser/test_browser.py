@@ -4,7 +4,7 @@ import urllib.request
 import pytest
 
 from highcharts import Highchart, Highmap, Highstock
-from series_data import ALL_TYPES, chart_with, type_name
+from series_data import ALL_TYPES, PRICES, chart_with, type_name
 from test_examples import EXAMPLES, example_name
 
 DATA_URL = 'https://example.com/jsonp?filename=%s&callback=?'
@@ -130,3 +130,18 @@ def test_hidden_axis_title(draw, cdn_url, chart_class, title):
     draw(chart)
     assert not draw.page.evaluate(
         '() => (Highcharts.charts.find(Boolean).yAxis[0].axisTitle || {}).textStr')
+
+
+@pytest.mark.parametrize('annotations', [False, True], ids=['alone', 'with annotations'])
+def test_stock_tools(draw, cdn_url, annotations):
+    """The toolbar is drawn, and its buttons and the events of the bindings work."""
+    chart = Highstock()
+    chart.add_data_set(PRICES, 'ohlc', 'A', id='a')
+    if annotations:
+        chart.set_options('annotations', [{'labels': [{'point': {'x': 9, 'y': 9}, 'text': 'a'}]}])
+    chart.set_options('stockTools', {'gui': {'enabled': True}})
+    chart.set_options('navigation', {'events': {
+        'selectButton': 'function (event) { window.selected = event.button.className; }'}})
+    draw(chart)
+    draw.page.click('.highcharts-stocktools-toolbar .highcharts-label-annotation button')
+    assert 'highcharts-label-annotation' in draw.page.evaluate('window.selected')

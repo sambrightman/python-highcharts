@@ -35,7 +35,9 @@ package.
 - The options in Highcharts 13's own definitions, for series, axes, tooltips, legends,
   data labels, markers and most other groups.
 - Lists of `dataLabels` and `zones`, and numbers as series names.
-- The option group `defs`.
+- The option group `defs`, and `stockTools` in Highstock, with its scripts and styles.
+- `bindings` and `events` in the `navigation` options, for custom buttons that add
+  annotations and indicators.
 
 ### Fixed
 

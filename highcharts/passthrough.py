@@ -15,10 +15,19 @@ FREE_GROUPS = ['accessibility', 'annotations', 'caption', 'data', 'dataTable', '
 
 # The scripts that groups need. Others are part of the scripts that are always loaded.
 GROUP_SCRIPTS = {
-    'annotations': '/modules/annotations.js',
-    'colorAxis': '/modules/coloraxis.js',
-    'data': '/modules/data.js',
-    'sonification': '/modules/sonification.js',
+    'annotations': ['/modules/annotations.js'],
+    'colorAxis': ['/modules/coloraxis.js'],
+    'data': ['/modules/data.js'],
+    'navigation.bindings': ['/modules/annotations-advanced.js'],
+    'navigation.events': ['/modules/annotations-advanced.js'],
+    'sonification': ['/modules/sonification.js'],
+    'stockTools': [
+        '/indicators/indicators-all.js', '/modules/drag-panes.js',
+        '/modules/annotations-advanced.js', '/modules/price-indicator.js',
+        '/modules/full-screen.js', '/modules/stock-tools.js'],
+}
+GROUP_STYLES = {
+    'stockTools': ['/css/stocktools/gui.css', '/css/annotations/popup.css'],
 }
 
 
@@ -46,10 +55,16 @@ def merge(old, new):
             old[key] = value
 
 
+def add_group_files(chart, name):
+    """Load the scripts and styles that a group of options needs."""
+    chart.add_JSsource([chart.cdn_url + url for url in GROUP_SCRIPTS.get(name, [])])
+    chart.add_CSSsource([chart.cdn_url + url for url in GROUP_STYLES.get(name, [])
+                         if chart.cdn_url + url not in chart.CSSsource])
+
+
 def set_group(chart, name, value, script_class):
     """Set a group of options, or add to it if both are dicts."""
-    if name in GROUP_SCRIPTS:
-        chart.add_JSsource(chart.cdn_url + GROUP_SCRIPTS[name])
+    add_group_files(chart, name)
     value = to_js(value, script_class)
     if isinstance(value, dict) and isinstance(chart.options.get(name), dict):
         merge(chart.options[name], value)

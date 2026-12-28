@@ -63,7 +63,8 @@ OWN_OPTIONS = {
 # Options without any effect. None is in the documentation or read by the code of any major
 # version since 4, except for fillOpacity, which these types do not use.
 NO_EFFECT = [
-    'plotOptions.scatter.depth', 'plotOptions.scatter.height', 'plotOptions.scatter.width',
+    'navigationBindings', 'plotOptions.scatter.depth', 'plotOptions.scatter.height',
+    'plotOptions.scatter.width',
     'plotOptions.series.type', 'rangeSelector.animate', 'series(dependencywheel).fillOpacity',
     'series(line).fillOpacity', 'tooltip.zIndex', 'xAxis.gapGridLineWidth',
     'xAxis.labels.animate', 'yAxis.name',
