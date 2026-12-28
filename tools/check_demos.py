@@ -251,6 +251,8 @@ def nest(path, value):
 
 def find(value, path):
     for key in path:
+        if isinstance(value, list) and len(value) == 1 and not isinstance(key, int):
+            value = value[0]  # the package writes some single objects as a list
         value = value[key]
     return value
 

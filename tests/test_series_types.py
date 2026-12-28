@@ -1,7 +1,7 @@
 """Tests for the series types and options in definitions.py."""
 import pytest
 
-from highcharts import Highchart, Highstock
+from highcharts import Highchart, Highmap, Highstock
 from highcharts.definitions import SERIES_TYPES, series_options
 from series_data import ALL_TYPES, chart_with, type_name
 
@@ -74,3 +74,47 @@ def test_drill_up_button(page_options):
     chart = Highchart()
     chart.set_options('drilldown', {'drillUpButton': {'relativeTo': 'spacingBox'}})
     assert page_options(chart)['drilldown'] == {'drillUpButton': {'relativeTo': 'spacingBox'}}
+
+
+@pytest.mark.parametrize('title', ['', False], ids=repr)
+def test_hidden_title(chart_class, page_options, title):
+    chart = chart_class()
+    for value in (title, {'text': 'a'}, title):
+        chart.set_options('yAxis', {'title': value})
+    assert page_options(chart)['yAxis'] == {'title': title}
+    chart.set_options('yAxis', {'title': {'text': 'a'}})
+    assert page_options(chart)['yAxis'] == {'title': {'text': 'a'}}
+
+
+@pytest.mark.parametrize('group, options', [
+    ('yAxis', {'title': 'text'}), ('legend', {'title': 3})], ids=str)
+def test_wrong_value_for_group(chart_class, group, options):
+    with pytest.warns(UserWarning, match='title'):
+        chart_class().set_options(group, options)
+
+
+def test_empty_series_name(chart_class):
+    chart = chart_class()
+    chart.add_data_set([1], name='')
+    chart.add_data_set([1])
+    assert [series.name for series in chart.data_temp] == ['', 'Series 2']
+
+
+@pytest.mark.parametrize('cls, kind, options', [
+    (Highchart, 'line', {'step': True}),
+    (Highstock, 'line', {'step': 'center'}),
+    (Highchart, 'treegraph', {'marker': {'width': '25%'}}),
+    (Highmap, 'flowmap', {'growTowards': True}),
+    (Highstock, 'timeline', {'pointStart': '2026-01-01', 'pointIntervalUnit': 'year'}),
+], ids=type_name)
+def test_options_missing_from_the_definitions(page_options, cls, kind, options):
+    chart = cls()
+    chart.set_options('plotOptions', {kind: options})
+    assert page_options(chart)['plotOptions'] == {kind: options}
+
+
+@pytest.mark.parametrize('event', ['afterDrilldown', 'afterDrillUp'])
+def test_drill_events(chart_class, event):
+    chart = chart_class()
+    chart.set_options('chart', {'events': {event: 'function () {}'}})
+    assert '"%s": function () {}' % event in chart.htmlcontent

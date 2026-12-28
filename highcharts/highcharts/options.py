@@ -3,7 +3,7 @@ from past.builtins import basestring
 
 from .highchart_types import OptionTypeError, Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
 from ..definitions import extend_classes
-from ..passthrough import plain, warn_unknown
+from ..passthrough import plain, warn, warn_unknown
 from .common import Formatter, Events, Position, ContextButton, Options3d, ResetZoomButton, \
     DrillUpButton, Labels, PlotBands, PlotLines, Title, Items, Navigation, Background, Breaks, \
     DataClasses, DateTimeLabelFormats, Zones, Levels, Marker, \
@@ -53,8 +53,10 @@ class BaseOptions(object):
                             self.__dict__[k].update(v) #update dict
                         else: # first
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
+                    elif v is False or v == '':
+                        self.__dict__[k] = v # hides it, such as an axis title
                     else:
-                        OptionTypeError("Not An Accepted Input Type: %s, must be dictionary" % type(v))
+                        warn('Option ignored, as it must be a dictionary: %s' % k)
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), ArrayObject):
                     if self.__getattr__(k): #existing attr
@@ -64,8 +66,7 @@ class BaseOptions(object):
                             for item in v:
                                 self.__dict__[k].update(item) # update array
                         else:
-                            OptionTypeError("Not An Accepted Input Type: %s, must be list or dictionary"
-                                            % type(v))
+                            warn('Option ignored, as it must be a list or dictionary: %s' % k)
                     else: #first
                         if isinstance(v, dict):
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
@@ -79,8 +80,7 @@ class BaseOptions(object):
                                 for item in v[1:]:
                                     self.__dict__[k].update(item)
                         else:
-                            OptionTypeError("Not An Accepted Input Type: %s, must be list or dictionary"
-                                            % type(v))
+                            warn('Option ignored, as it must be a list or dictionary: %s' % k)
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and \
                     (isinstance(self.ALLOWED_OPTIONS[k][0](), CSSObject) or isinstance(self.ALLOWED_OPTIONS[k][0](), SVGObject)):
@@ -111,7 +111,7 @@ class BaseOptions(object):
 
 
     def __getattr__(self, item):
-        if self.__dict__.get(item) in (None, []):
+        if self.__dict__.get(item) in (None, [], False, ''):
             return None # Attribute Not Set
         else:
             return True

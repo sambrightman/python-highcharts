@@ -214,7 +214,7 @@ class Highchart(object):
         """set data for series option in highcharts"""
 
         self.data_set_count += 1
-        if not name:
+        if name is None:
             name = "Series %d" % self.data_set_count
         kwargs.update({'name':name})
 

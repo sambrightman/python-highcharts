@@ -29,7 +29,7 @@ SERIES_OPTION_KINDS = {
         'allowTraversingTree alternateStartingDirection centerInCategory centeredLinks '
         'clip colorByPoint compareStart compareToMain connectEnds connectNulls crisp '
         'cumulative cumulativeStart displayNegative draggable enableMouseTracking '
-        'equalNodes fillSpace getExtremesFromAll gradientForSides grouping '
+        'equalNodes fillSpace getExtremesFromAll gradientForSides grouping growTowards '
         'ignoreHiddenPoint inactiveOtherPoints includeInDataExport interactByLeaf '
         'levelIsConstant nullInteraction relativeXValue reversed rounded selected '
         'showCheckbox showInLegend showInNavigator sizeByAbsoluteValue '
@@ -37,6 +37,8 @@ SERIES_OPTION_KINDS = {
         'traverseToLeaf useHTML useOhlcData useSimulation visible wrap zoomEnabled',
     'flag group':
         'animation interpolation shadow',
+    'flag text':
+        'step',
     'flag number text':
         'colorAxis',
     'function':
@@ -85,7 +87,7 @@ SERIES_OPTION_KINDS = {
         'layoutStartingDirection legendSymbol linecap linkColorMode linkedTo '
         'medianDashStyle nodeAlignment nodeSizeBy offset onKey onSeries placementStrategy '
         'pointDescriptionFormat pointIntervalUnit pointValKey radius rootId rotationOrigin '
-        'shape sizeBy spiral stacking stemDashStyle step textAlign tileShape title '
+        'shape sizeBy spiral stacking stemDashStyle textAlign tileShape title '
         'whiskerDashStyle zoneAxis',
     'text group':
         'layoutAlgorithm',
@@ -331,7 +333,7 @@ SERIES_TYPES = {
         'stemDashStyle stemWidth threshold whiskerColor whiskerDashStyle whiskerLength '
         'whiskerWidth zoneAxis zones'),
     'flags': (
-        'Highstock', [],
+        'Highcharts Highstock', [],
         None,
         'allowOverlapX animationLimit boostBlending boostThreshold borderRadius '
         'centerInCategory colorAxis colors compare compareBase compareStart crisp '
@@ -346,7 +348,7 @@ SERIES_TYPES = {
         'Highmaps', ['/modules/flowmap.js'],
         None,
         'animationLimit colorAxis colorByPoint colors curveFactor fillColor fillOpacity '
-        'findNearestPointBy lineWidth linecap markerEnd maxWidth minWidth nullColor weight '
+        'findNearestPointBy growTowards lineWidth linecap markerEnd maxWidth minWidth nullColor weight '
         'width'),
     'funnel': (
         'Highcharts', ['/modules/funnel.js'],
@@ -700,7 +702,8 @@ SERIES_TYPES = {
         'Highcharts Highstock', ['/modules/timeline.js'],
         None,
         'colorAxis colorByPoint crisp dragDrop gapSize gapUnit ignoreHiddenPoint '
-        'legendSymbolColor lineWidth linecap marker shadow'),
+        'legendSymbolColor lineWidth linecap marker pointInterval pointIntervalUnit '
+        'pointStart shadow'),
     'treegraph': (
         'Highcharts', ['/modules/treemap.js', '/modules/treegraph.js'],
         None,
@@ -812,6 +815,9 @@ SERIES_TYPES = {
         'ad',
         ''),
 }
+
+# These are part of highstock.js, so other charts need a script for them
+STOCK_TYPES = ['flags']
 
 # Highcharts calculates the data of these from another series
 CALCULATED_TYPES = ['bellcurve', 'histogram', 'pareto'] + [
@@ -989,7 +995,7 @@ CLASS_OPTIONS = {
     },
     'Events': {
         'function':
-            'addSeries afterAnimate afterBreaks afterPrint afterSetExtremes beforePrint '
+            'addSeries afterAnimate afterBreaks afterDrillUp afterDrilldown afterPrint afterSetExtremes beforePrint '
             'checkboxClick click closePopup deselectButton drag dragStart drilldown '
             'drillup drillupall drop exportData fullscreenClose fullscreenOpen hide '
             'itemClick legendItemClick load mouseOut mouseOver mousemove mouseout '
@@ -1153,7 +1159,9 @@ CLASS_OPTIONS = {
         'group':
             'states',
         'number':
-            'enabledThreshold fillOpacity height lineWidth radius width',
+            'enabledThreshold fillOpacity lineWidth radius',
+        'number text':
+            'height width',
         'text':
             'symbol',
     },
@@ -1515,5 +1523,7 @@ def extend_series(product, table, classes):
 
 def add_series_scripts(chart, series_type):
     """Load the scripts that a series type needs."""
+    if series_type in STOCK_TYPES and chart.cdn_url + '/highstock.js' not in chart.JSsource:
+        chart.add_JSsource(chart.cdn_url + '/modules/stock.js')
     if series_type in SERIES_TYPES:
         chart.add_JSsource([chart.cdn_url + script for script in SERIES_TYPES[series_type][1]])

@@ -19,7 +19,7 @@ package.
 ### Added
 
 - Highchart: the series types `arcdiagram`, `bellcurve`, `bullet`, `columnpyramid`,
-  `contour`, `cylinder`, `dependencywheel`, `dumbbell`, `funnel`, `funnel3d`,
+  `contour`, `cylinder`, `dependencywheel`, `dumbbell`, `flags`, `funnel`, `funnel3d`,
   `histogram`, `item`, `lollipop`, `networkgraph`, `organization`, `packedbubble`,
   `pareto`, `pictorial`, `polygon`, `pyramid`, `pyramid3d`, `sankey`, `scatter3d`,
   `solidgauge`, `streamgraph`, `sunburst`, `tilemap`, `timeline`, `treegraph`,
@@ -39,6 +39,9 @@ package.
 
 - `drillUpButton` in Highchart, `point` events in Highstock and Highmap, and
   `contextButton` in the exporting buttons raised errors.
+- `False` or an empty string as a title is written to the page, which hides the title. Other
+  values that cannot be used there give a warning instead of being ignored silently.
+- An empty series name stays empty, instead of becoming "Series 1".
 
 ## 0.5.1 (2026-12-28)
 

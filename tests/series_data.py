@@ -54,7 +54,7 @@ ALL_TYPES = [(PRODUCTS[product], kind) for kind, series_type in sorted(SERIES_TY
 
 
 def type_name(value):
-    return value if isinstance(value, str) else value.__name__
+    return getattr(value, '__name__', None) or str(value)
 
 
 def chart_with(cls, kind):

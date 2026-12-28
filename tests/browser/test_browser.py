@@ -120,3 +120,13 @@ def test_series_type(draw, cdn_url, cls, kind):
     # Some have names such as linearRegression when they are drawn
     assert [s['type'].lower() for s in series] == [kind]
     assert series[0]['points'] or kind == 'tiledwebmap'  # its tiles are not points
+
+
+@pytest.mark.parametrize('title', [None, False, ''], ids=repr)
+def test_hidden_axis_title(draw, cdn_url, chart_class, title):
+    chart = chart_class()
+    chart.add_data_set([[0, 1, 2]], 'heatmap' if chart_class is Highmap else 'line', 'A')
+    chart.set_options('yAxis', {'title': title})
+    draw(chart)
+    assert not draw.page.evaluate(
+        '() => (Highcharts.charts.find(Boolean).yAxis[0].axisTitle || {}).textStr')
