@@ -40,6 +40,9 @@ CDN = 'https://code.highcharts.com'  # answered from the npm package
 OWN_CODE = ['highcharts/advanced-accessible', 'highcharts/area-race-chart', 'highcharts/flame',
             'highcharts/line-race']
 START = 1750000000000
+# Charts with simulations, such as packed bubbles, end in one of two drawings at random, even
+# without Python. With this many attempts, one in about a thousand of them seems to differ.
+ATTEMPTS = 10
 
 SEED = '''(() => {
   let seed = 1;
@@ -304,9 +307,10 @@ async def compare_all(cache, pattern, recapture, pictures):
             own_code = source[:source.index('const chart = ')]
         async with limit:
             try:
-                result = await compare(browser, files, demo, chart, html, own_code)
-                if result[0].endswith('differ'):  # simulations depend on the timing
+                for _ in range(ATTEMPTS):
                     result = await compare(browser, files, demo, chart, html, own_code)
+                    if not result[0].endswith('differ'):
+                        break
                 if pictures and result[0].endswith('differ'):
                     path = pictures / ('%s-%s-%d.png' % (folder, name, index))
                     await save_pictures(browser, files, *result[2], path)
