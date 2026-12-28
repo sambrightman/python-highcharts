@@ -5,7 +5,7 @@ existing charts or code, such as a new major version of Highcharts. The third go
 fixes and newly supported options. Minor Highcharts releases need no release of this
 package.
 
-## 0.5.1 (unreleased)
+## 0.5.1 (2026-12-28)
 
 ### Changed
 
