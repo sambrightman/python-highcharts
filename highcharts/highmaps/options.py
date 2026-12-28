@@ -33,7 +33,9 @@ class BaseOptions(object):
     def update_dict(self, **kwargs):
         for k, v in kwargs.items():
             if k in self.ALLOWED_OPTIONS:
-                if isinstance(self.ALLOWED_OPTIONS[k], tuple) and self.ALLOWED_OPTIONS[k][0] is SeriesOptions:
+                if v is None:
+                    self.__dict__[k] = None
+                elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and self.ALLOWED_OPTIONS[k][0] is SeriesOptions:
                     if self.__getattr__(k):
                         self.__dict__[k].update(series_type=k, **v)
                     else:
@@ -102,7 +104,7 @@ class BaseOptions(object):
 
 
     def __getattr__(self, item):
-        if not item in self.__dict__:
+        if self.__dict__.get(item) is None:
             return None # Attribute Not Set
         else:
             return True
@@ -550,6 +552,7 @@ class MultiAxis(object):
 
     def __init__(self, axis):
         AXIS_LIST = {
+            "colorAxis": ColorAxisOptions,
             "xAxis": xAxisOptions,
             "yAxis": yAxisOptions
             }

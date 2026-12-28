@@ -487,7 +487,9 @@ class SeriesOptions(object):
         allowed_args.update(PLOT_OPTION_ALLOWED_ARGS["common"])
         for k, v in kwargs.items():
             if k in allowed_args:
-                if SeriesOptions.__validate_options__(k,v,allowed_args[k]):
+                if v is None:
+                    self.__dict__[k] = None
+                elif SeriesOptions.__validate_options__(k,v,allowed_args[k]):
                     if isinstance(allowed_args[k], tuple) and isinstance(allowed_args[k][0](), CommonObject):
                         # re-construct input dict with existing options in objects
                         if self.__getattr__(k):
@@ -543,7 +545,9 @@ class SeriesOptions(object):
 
         for k, v in kwargs.items():
             if k in allowed_args:
-                if SeriesOptions.__validate_options__(k,v,allowed_args[k]):
+                if v is None:
+                    self.__dict__[k] = None
+                elif SeriesOptions.__validate_options__(k,v,allowed_args[k]):
                     if isinstance(allowed_args[k], tuple):
                         if isinstance(v, dict):
                             self.__dict__.update({k:allowed_args[k][0](**v)})
@@ -572,7 +576,7 @@ class SeriesOptions(object):
         self.process_kwargs(DEFAULT_OPTIONS.get(series_type,{}),series_type)
 
     def __getattr__(self,item):
-        if not item in self.__dict__:
+        if self.__dict__.get(item) is None:
             return None # Attribute Not Set
         else:
             return True
@@ -590,7 +594,9 @@ class Series(object):
                 if isinstance(item, dict):
                     for k, v in item.items():
                         if k in DATA_SERIES_ALLOWED_OPTIONS:
-                            if SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
+                            if v is None:
+                                pass
+                            elif SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
                                 if isinstance(DATA_SERIES_ALLOWED_OPTIONS[k], tuple):
                                     if isinstance(v, dict):
                                         item.update({k:DATA_SERIES_ALLOWED_OPTIONS[k][0](**v)})
@@ -609,7 +615,9 @@ class Series(object):
         # Series propertie can be input as kwargs, which is handled here
         for k, v in kwargs.items():
             if k in DATA_SERIES_ALLOWED_OPTIONS:
-                if SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
+                if v is None:
+                    self.__dict__[k] = None
+                elif SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
                     if isinstance(DATA_SERIES_ALLOWED_OPTIONS[k], tuple):
                         if isinstance(v, dict):
                             self.__dict__.update({k:DATA_SERIES_ALLOWED_OPTIONS[k][0](**v)})

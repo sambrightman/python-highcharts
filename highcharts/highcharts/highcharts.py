@@ -280,7 +280,7 @@ class Highchart(object):
         """set plot options """
         if force_options:
             self.options[option_type].update(option_dict)
-        elif (option_type == 'yAxis' or option_type == 'xAxis') and isinstance(option_dict, list):
+        elif option_type in ('xAxis', 'yAxis', 'colorAxis', 'pane') and isinstance(option_dict, list):
             # For multi-Axis
             self.options[option_type] = MultiAxis(option_type)
             for each_dict in option_dict:
@@ -442,7 +442,7 @@ class HighchartsEncoder(json.JSONEncoder):
             return RawJavaScriptText(obj)
         elif isinstance(obj, BaseOptions) or isinstance(obj, MultiAxis):
             return obj.__jsonable__()
-        elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction):
+        elif isinstance(obj, CSSObject) or isinstance(obj, SVGObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction):
             return obj.__jsonable__()
         elif isinstance(obj, SeriesOptions) or isinstance(obj, Series):
             return obj.__jsonable__()

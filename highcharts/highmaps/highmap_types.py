@@ -38,10 +38,31 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "colsize": int,
     "legendIndex": [int, float],
     "rowsize": int,
-    "mapData": (MapObject, list, basestring),
+    "mapData": (MapObject, list, dict, basestring),
     "negativeColor": (ColorObject, basestring, dict),
     "nullColor": (ColorObject, basestring, dict),
     "shadow": [bool, dict], #shadow object
+  },
+  "series": {
+    "allowPointSelect": bool,
+    "boostBlending": basestring,
+    "boostThreshold": int,
+    "borderColor": (ColorObject, basestring, dict),
+    "borderWidth": [int, float, basestring],
+    "connectEnds": bool,
+    "connectNulls": bool,
+    "cropThreshold": int,
+    "dashStyle": basestring,
+    "lineWidth": int,
+    "marker": (Marker, dict),
+    "negativeColor": (ColorObject, basestring, dict),
+    "nullColor": (ColorObject, basestring, dict),
+    "pointInterval": int,
+    "pointPlacement": [basestring, int, float],
+    "pointStart": [int,basestring,datetime.datetime],
+    "shadow": [bool, dict],
+    "stacking": basestring,
+    "turboThreshold": int,
   },
   "map": {
     "allAreas": bool,
@@ -53,7 +74,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "dashStyle": basestring,
     "joinBy": [basestring, list],
     "legendIndex": [int, float],
-    "mapData": (MapObject, list, basestring),
+    "mapData": (MapObject, list, dict, basestring),
     "negativeColor": (ColorObject, basestring, dict),
     "nullColor": (ColorObject, basestring, dict),
     "shadow": [bool, dict],
@@ -68,7 +89,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "displayNegative": bool,
     "joinBy": [basestring, list],
     "legendIndex": [int, float],
-    "mapData": (MapObject, list, basestring),
+    "mapData": (MapObject, list, dict, basestring),
     "maxSize": [basestring, int],
     "minSize": [basestring, int],
     "shadow": [bool, dict],
@@ -87,7 +108,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "joinBy": [basestring, list],
     "legendIndex": [int, float],
     "lineWidth": [int, float],
-    "mapData": (MapObject, list, basestring),
+    "mapData": (MapObject, list, dict, basestring),
     "maxSize": [basestring, int],
     "minSize": [basestring, int],
     "negativeColor": (ColorObject, basestring, dict),
@@ -101,7 +122,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "boostBlending": basestring,
     "boostThreshold": int,
     "legendIndex": [int, float],
-    "mapData": (MapObject, list, basestring),
+    "mapData": (MapObject, list, dict, basestring),
     "negativeColor": (ColorObject, basestring, dict),
   },
 }
@@ -179,7 +200,9 @@ class SeriesOptions(object):
 
         for k, v in kwargs.items():
             if k in allowed_args:
-                if SeriesOptions.__validate_options__(k,v,allowed_args[k]):
+                if v is None:
+                    self.__dict__[k] = None
+                elif SeriesOptions.__validate_options__(k,v,allowed_args[k]):
                     if isinstance(allowed_args[k], tuple) and isinstance(allowed_args[k][0](), CommonObject):
                         # re-construct input dict with existing options in objects
                         if self.__getattr__(k):
@@ -235,9 +258,13 @@ class SeriesOptions(object):
 
         for k, v in kwargs.items():
             if k in allowed_args:
-                if SeriesOptions.__validate_options__(k,v,allowed_args[k]):
+                if v is None:
+                    self.__dict__[k] = None
+                elif SeriesOptions.__validate_options__(k,v,allowed_args[k]):
                     if isinstance(allowed_args[k], tuple):
-                        if isinstance(v, dict):
+                        if allowed_args[k][0] is MapObject and not isinstance(v, MapObject):
+                            self.__dict__.update({k:MapObject(v)})
+                        elif isinstance(v, dict):
                             self.__dict__.update({k:allowed_args[k][0](**v)})
                         elif isinstance(v, list):
                             if len(v) == 1:
@@ -263,7 +290,7 @@ class SeriesOptions(object):
         self.process_kwargs(DEFAULT_OPTIONS.get(series_type,{}),series_type)
 
     def __getattr__(self, item):
-        if not item in self.__dict__:
+        if self.__dict__.get(item) is None:
             return None # Attribute Not Set
         else:
             return True
@@ -281,7 +308,9 @@ class Series(object):
                 if isinstance(item, dict):
                     for k, v in item.items():
                         if k in DATA_SERIES_ALLOWED_OPTIONS:
-                            if SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
+                            if v is None:
+                                pass
+                            elif SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
                                 if isinstance(DATA_SERIES_ALLOWED_OPTIONS[k], tuple):
                                     if isinstance(v, dict):
                                         item.update({k:DATA_SERIES_ALLOWED_OPTIONS[k][0](**v)})
@@ -300,7 +329,9 @@ class Series(object):
         # Series propertie can be input as kwargs, which is handled here
         for k, v in kwargs.items():
             if k in DATA_SERIES_ALLOWED_OPTIONS:
-                if SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
+                if v is None:
+                    self.__dict__[k] = None
+                elif SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
                     if isinstance(DATA_SERIES_ALLOWED_OPTIONS[k], tuple):
                         if isinstance(v, dict):
                             self.__dict__.update({k:DATA_SERIES_ALLOWED_OPTIONS[k][0](**v)})
