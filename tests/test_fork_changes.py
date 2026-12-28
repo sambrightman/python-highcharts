@@ -118,6 +118,10 @@ class TestSeries(unittest.TestCase):
                 types.SeriesOptions(kind, color=5)
             self.assertIn('Expected', str(caught.exception))
 
+    def test_suppress_errors_is_not_written_to_the_page(self):
+        for cls, kind in ((Highchart, 'line'), (Highmap, 'heatmap'), (Highstock, 'line')):
+            self.assertNotIn('suppress_errors', self.series(cls(), kind, [[0, 1]]))
+
     def test_suppress_errors(self):
         for types in TYPES:
             kind = 'heatmap' if types is highmap_types else 'line'

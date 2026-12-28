@@ -544,6 +544,9 @@ class OptionTypeError(Exception):
 class SeriesOptions(object):
     """Class for plotOptions"""
 
+    # Everything in __dict__ is written to the page, so keep this out of it
+    __slots__ = ('suppress_errors', '__dict__', '__weakref__')
+
     def __init__(self,series_type="line",suppress_errors=False,**kwargs):
         self.load_defaults(series_type)
         self.suppress_errors = suppress_errors
