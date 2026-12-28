@@ -1,4 +1,5 @@
 """Tests for kinds of values that raised an error or were ignored."""
+import datetime
 import json
 import re
 
@@ -82,3 +83,18 @@ def test_map_data(data):
     chart = Highmap()
     chart.add_data_set([], 'map', mapData=data)
     assert series(chart)[0]['mapData'] == data
+
+
+DATE = datetime.datetime(2017, 3, 20)
+
+
+@pytest.mark.parametrize('in_series', [True, False], ids=['series', 'plotOptions'])
+def test_dates_in_zones(chart_class, in_series):
+    chart = chart_class()
+    zones = [{'value': DATE, 'color': 'red'}, {'color': 'blue'}]
+    kind = 'heatmap' if chart_class is Highmap else 'line'
+    if in_series:
+        chart.add_data_set([], kind, zones=zones)
+    else:
+        chart.set_options('plotOptions', {kind: {'zones': zones}})
+    assert '"value": Date.UTC(2017,2,20,' in chart.htmlcontent
