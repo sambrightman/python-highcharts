@@ -62,6 +62,21 @@ def add_group_files(chart, name):
                          if chart.cdn_url + url not in chart.CSSsource])
 
 
+def clear_group(chart, name):
+    """Write null for a group of options, such as a title to hide."""
+    if name in chart.setOptions or name == 'chart':
+        return  # these hold what the page needs, and null would mean nothing
+    if chart.options.get(name) is not None:
+        chart.cleared[name] = type(chart.options[name])
+    chart.options[name] = None
+
+
+def restore_group(chart, name):
+    """Allow options in a group that was cleared."""
+    if name in chart.cleared:
+        chart.options[name] = chart.cleared.pop(name)()
+
+
 def set_group(chart, name, value, script_class):
     """Set a group of options, or add to it if both are dicts."""
     add_group_files(chart, name)

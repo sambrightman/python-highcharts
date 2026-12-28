@@ -119,8 +119,8 @@ function() {
 
 REGEX_LIST = {
     "re_funct" : re.compile(r'.*function\(.*\)\{.*\}', re.I), #for inputs such as function(xxx){xxx}
-    # for inputs such as highcharts.xxxxx, but not CSS such as var(--highcharts-color-0)
-    "re_hcharts" : re.compile(r'^(?!\s*(var|color-mix|light-dark)\()[\s\S]*Highcharts', re.I),
+    # for inputs such as Highcharts.xxxxx, but not CSS names or addresses with highcharts
+    "re_hcharts" : re.compile(r'(?<![\w./-])Highcharts\s*[.\[]'),
 }
 
 

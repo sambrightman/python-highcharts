@@ -97,7 +97,7 @@ def test_empty_series_name(chart_class):
     chart = chart_class()
     chart.add_data_set([1], name='')
     chart.add_data_set([1])
-    assert [series.name for series in chart.data_temp] == ['', 'Series 2']
+    assert [getattr(series, 'name', None) for series in chart.data_temp] == ['', None]
 
 
 @pytest.mark.parametrize('cls, kind, options', [

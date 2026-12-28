@@ -5,6 +5,8 @@ They are added to the lists in the classes of Highchart, Highstock and Highmap, 
 existing entry keeps its class. To support something new, add its name here. The names and
 kinds of values follow the TypeScript definitions in the npm package.
 """
+import re
+
 from past.builtins import basestring
 
 # What each kind of value accepts. "color", "style", "function", "marker" and "labels"
@@ -1524,6 +1526,68 @@ def extend_series(product, table, classes):
             add(options, names)
             # Options for all series can be for any type
             add(table['series'], names)
+
+
+# The scripts that options need, by the end of the option's path. "*" is any series type.
+OPTION_SCRIPTS = [
+    (r'chart\.parallelCoordinates', '/modules/parallel-coordinates.js'),
+    (r'chart\.events\.drill(down|up|upall)', '/modules/drilldown.js'),
+    (r'series\.data\.drilldown', '/modules/drilldown.js'),
+    (r'yAxis\.resize', '/modules/drag-panes.js'),
+    (r'*\.cluster', '/modules/marker-clusters.js'),
+    (r'*\.dataSorting', '/modules/data-sorting.js'),
+    (r'*\.label', '/modules/series-label.js'),
+    (r'*\.last(Visible)?Price', '/modules/price-indicator.js'),
+    (r'\w+\.pattern(Index)?', '/modules/pattern-fill.js'),
+]
+OPTION_SCRIPTS = [
+    (re.compile(r'(^|\.)%s$' % path.replace('*', r'(series|plotOptions\.\w+)')), script)
+    for path, script in OPTION_SCRIPTS]
+
+
+# Series types that need a script of their own to zoom
+NOT_CARTESIAN = [
+    'arcdiagram', 'dependencywheel', 'funnel', 'item', 'networkgraph', 'organization',
+    'packedbubble', 'pie', 'pyramid', 'sankey', 'sunburst', 'treegraph', 'variablepie', 'venn',
+    'wordcloud',
+]
+
+
+def used_paths(value, path='', found=None):
+    """Return the paths of the options that are set and not turned off, without indexes."""
+    found = set() if found is None else found
+    if hasattr(value, '__jsonable__'):
+        value = value.__jsonable__()
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if hasattr(item, '__jsonable__'):
+                item = item.__jsonable__()
+            if item is None or item is False or (
+                    isinstance(item, dict) and item.get('enabled') is False):
+                continue
+            name = '%s.%s' % (path, key) if path else str(key)
+            found.add(name)
+            used_paths(item, name, found)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            if not isinstance(item, (int, float)):
+                used_paths(item, path, found)
+    return found
+
+
+def add_option_scripts(chart):
+    """Load the scripts that the chart's options need."""
+    options = dict(chart.options, series=chart.data_temp)
+    paths = used_paths(options)
+    for pattern, script in OPTION_SCRIPTS:
+        if any(pattern.search(path) for path in paths):
+            chart.add_JSsource(chart.cdn_url + script)
+    if 'chart.zooming.type' in paths and any(
+            series.__jsonable__().get('type') in NOT_CARTESIAN for series in chart.data_temp):
+        chart.add_JSsource(chart.cdn_url + '/modules/non-cartesian-zoom.js')
+    # Highstock and Highmaps include this one
+    if 'chart.zooming.mouseWheel' in paths and chart.cdn_url + '/highcharts.js' in chart.JSsource:
+        chart.add_JSsource(chart.cdn_url + '/modules/mouse-wheel-zoom.js')
 
 
 def add_series_scripts(chart, series_type):

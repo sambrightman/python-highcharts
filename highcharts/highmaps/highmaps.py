@@ -15,8 +15,9 @@ import re
 import datetime
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
-from ..definitions import CALCULATED_TYPES, add_series_scripts
-from ..passthrough import FREE_GROUPS, add_group_files, set_group, warn_unknown
+from ..definitions import CALCULATED_TYPES, add_option_scripts, add_series_scripts
+from ..passthrough import (
+    FREE_GROUPS, add_group_files, clear_group, restore_group, set_group, warn_unknown)
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, ColorAxisOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -180,6 +181,7 @@ class Highmap(object):
                 self.options['chart'].update_dict(**{keyword:kwargs[keyword]})
         # Some Extra Vals to store:
         self.data_set_count = 0
+        self.cleared = {} # classes of the groups that were set to None
         self.drilldown_data_set_count = 0
 
 
@@ -216,9 +218,8 @@ class Highmap(object):
         """set data for series option in highmaps """
 
         self.data_set_count += 1
-        if name is None:
-            name = "Series %d" % self.data_set_count
-        kwargs.update({'name':name})
+        if name is not None: # else Highcharts chooses, such as from a data table
+            kwargs.update({'name':name})
 
         if is_coordinate:
             self.data_is_coordinate = True
@@ -273,6 +274,8 @@ class Highmap(object):
             unique_name = '%s_%d' % (data_name, count)
 
         self.jsonp_data_sources.append((unique_name, json.dumps(data_src)))
+        if name is None: # the page may load them in another order
+            name = "Series %d" % (self.data_set_count + 1)
         self.add_data_set(RawJavaScriptText(unique_name), series_type, name=name, **kwargs)
 
 
@@ -345,6 +348,9 @@ class Highmap(object):
     def set_options(self, option_type, option_dict, force_options=False):
         """set plot options"""
 
+        if option_dict is None:
+            return clear_group(self, option_type)
+        restore_group(self, option_type)
         if option_type == 'navigation':
             for name in option_dict:
                 add_group_files(self, 'navigation.' + name)
@@ -416,6 +422,7 @@ class Highmap(object):
         if self.drilldown_flag:
             self.add_JSsource(self.cdn_url + '/modules/drilldown.js')
 
+        add_option_scripts(self)
         self.header_css, self.header_js = header_elements(
             self.CSSsource, self.JSsource, self.offline)
 

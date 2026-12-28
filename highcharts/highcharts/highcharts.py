@@ -14,8 +14,9 @@ import datetime
 import urllib.request, urllib.error, urllib.parse
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
-from ..definitions import CALCULATED_TYPES, add_series_scripts
-from ..passthrough import FREE_GROUPS, add_group_files, set_group
+from ..definitions import CALCULATED_TYPES, add_option_scripts, add_series_scripts
+from ..passthrough import (
+    FREE_GROUPS, add_group_files, clear_group, restore_group, set_group)
 from .options import BaseOptions, BoostOptions, ChartOptions, ColorAxisOptions, \
     ColorsOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -175,6 +176,7 @@ class Highchart(object):
                 self.options['chart'].update_dict(**{keyword:kwargs[keyword]})
         # Some Extra Vals to store:
         self.data_set_count = 0
+        self.cleared = {} # classes of the groups that were set to None
         self.drilldown_data_set_count = 0
 
 
@@ -214,9 +216,8 @@ class Highchart(object):
         """set data for series option in highcharts"""
 
         self.data_set_count += 1
-        if name is None:
-            name = "Series %d" % self.data_set_count
-        kwargs.update({'name':name})
+        if name is not None: # else Highcharts chooses, such as from a data table
+            kwargs.update({'name':name})
 
         add_series_scripts(self, series_type)
         series_data = Series(data, series_type=series_type, **kwargs)
@@ -256,6 +257,8 @@ class Highchart(object):
                 data_name = 'json_'+ data_name
 
             self.jsonp_data = data_name
+        if name is None: # the page may load them in another order
+            name = "Series %d" % (self.data_set_count + 1)
         self.add_data_set(RawJavaScriptText(self.jsonp_data), series_type, name=name, **kwargs)
         self.jsonp_data_sources.append((len(self.data_temp) - 1, json.dumps(data_src)))
 
@@ -283,6 +286,9 @@ class Highchart(object):
 
     def set_options(self, option_type, option_dict, force_options=False):
         """set plot options """
+        if option_dict is None:
+            return clear_group(self, option_type)
+        restore_group(self, option_type)
         if option_type == 'navigation':
             for name in option_dict:
                 add_group_files(self, 'navigation.' + name)
@@ -367,6 +373,7 @@ class Highchart(object):
 
 
 
+        add_option_scripts(self)
         self.header_css, self.header_js = header_elements(
             self.CSSsource, self.JSsource, self.offline)
 

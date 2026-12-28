@@ -11,8 +11,12 @@ package.
 
 - Series options that used to be left out of the page now reach Highcharts, so charts
   that already set them can look different.
-- CSS colors with variables, such as `var(--highcharts-color-0)`, are written as text.
-  They were taken for JavaScript, which broke the page.
+- CSS with variables, such as `var(--highcharts-color-0)`, is written as text. It was taken
+  for JavaScript, which broke the page.
+- A series without a name is named by Highcharts, which can use its data table or indicator.
+  Others are still called "Series 1" and so on.
+- Only colors and styles that use the `Highcharts` object, such as
+  `Highcharts.getOptions().colors[0]`, are taken for JavaScript, not all that contain the word.
 - A series type that is not supported raises an `OptionTypeError` with its name, instead
   of a `KeyError`.
 
@@ -34,6 +38,10 @@ package.
 - The scripts that a series type needs are loaded automatically.
 - The options in Highcharts 13's own definitions, for series, axes, tooltips, legends,
   data labels, markers and most other groups.
+- The scripts that these options need are loaded automatically: parallel coordinates, marker
+  clusters, drilldown events, pattern fills, series labels, data sorting, last prices, resizable
+  axes, and zooming by mouse wheel or in charts without axes, such as sankey.
+- `None` for a group of options, such as `title` to hide it.
 - Lists of `dataLabels` and `zones`, and numbers as series names.
 - The option group `defs`, and `stockTools` in Highstock, with its scripts and styles.
 - `bindings` and `events` in the `navigation` options, for custom buttons that add
