@@ -5,7 +5,8 @@ Needs node on the PATH; no network access and no real Highcharts.
 import json
 import re
 import subprocess
-import unittest
+
+import pytest
 
 from highcharts import Highchart, Highmap, Highstock
 from highcharts.highstock.highstock import OptionTypeError
@@ -58,101 +59,103 @@ def loaded(result):
     return {s['name']: s['data'] for s in result['drawn'] + result['pending']}
 
 
-@unittest.skipUnless(HAVE_NODE, 'needs node')
-class TestJsonp(unittest.TestCase):
-
-    CHARTS = (Highchart, Highmap, Highstock)
-
-    def test_each_series_gets_its_own_data(self):
-        for cls in self.CHARTS:
-            chart = cls()
-            chart.add_data_from_jsonp('a', name='A')
-            chart.add_data_from_jsonp('b', name='B')
-            self.assertEqual(loaded(run(chart)), {'A': [[0, 'a']], 'B': [[0, 'b']]})
-
-    def test_series_options_are_kept(self):
-        for cls, kind in ((Highchart, 'area'), (Highmap, 'heatmap'), (Highstock, 'candlestick')):
-            chart = cls()
-            chart.add_data_from_jsonp('a', series_type=kind, name='A', visible=False)
-            result = run(chart)
-            series = (result['drawn'] + result['pending'])[0]
-            self.assertEqual((series['type'], series['visible']), (kind, False))
-
-    def test_positional_data_name_still_accepted(self):
-        """The released signature is (data_src, data_name, series_type, name)."""
-        for cls, kind in ((Highchart, 'line'), (Highmap, 'map'), (Highstock, 'line')):
-            chart = cls()
-            chart.add_data_from_jsonp('a', 'json_data', kind, 'A')
-            self.assertEqual(loaded(run(chart)), {'A': [[0, 'a']]})
-
-    def test_different_data_names(self):
-        for cls in self.CHARTS:
-            chart = cls()
-            chart.add_data_from_jsonp('a', data_name='first', name='A')
-            chart.add_data_from_jsonp('b', data_name='second', name='B')
-            self.assertEqual(loaded(run(chart)), {'A': [[0, 'a']], 'B': [[0, 'b']]})
-
-    def test_series_are_drawn_after_loading(self):
-        for cls in self.CHARTS:
-            chart = cls()
-            chart.add_data_from_jsonp('a', name='A')
-            result = run(chart)
-            self.assertEqual([s['name'] for s in result['drawn']], ['A'], cls.__name__)
-
-    def test_inline_and_jsonp_series_together(self):
-        for cls in self.CHARTS:
-            for inline_first in (True, False):
-                chart = cls()
-                if inline_first:
-                    chart.add_data_set([[0, 1]], name='inline')
-                chart.add_data_from_jsonp('a', name='remote')
-                if not inline_first:
-                    chart.add_data_set([[0, 1]], name='inline')
-                result = run(chart)
-                self.assertEqual(loaded(result), {'inline': [[0, 1]], 'remote': [[0, 'a']]})
-                self.assertEqual(result['pending'], [])
-
-    def test_map_scripts_can_use_the_data(self):
-        """Highmap scripts run after loading, so they can change the data by name."""
-        chart = Highmap()
-        chart.add_data_from_jsonp('a', data_name='first', name='A')
-        chart.add_data_from_jsonp('b', data_name='second', name='B')
-        chart.add_JSscript('first.push(1); second.push(2);', 'head')
-        self.assertEqual(loaded(run(chart)), {'A': [[0, 'a'], 1], 'B': [[0, 'b'], 2]})
-
-    def test_map_and_data_from_jsonp(self):
-        chart = Highmap()
-        chart.add_data_from_jsonp('a', name='A')
-        chart.add_data_from_jsonp('b', name='B')
-        chart.set_map_source('m', jsonp_map=True)
-        result = run(chart)
-        self.assertEqual(loaded(result), {'A': [[0, 'a']], 'B': [[0, 'b']]})
-        self.assertEqual(result['drawn'][0]['mapData'], [[0, 'm']])
-
-    def test_navigator_uses_first_source(self):
-        chart = Highstock()
-        chart.add_navi_series_from_jsonp()
-        chart.add_data_from_jsonp('a', name='A')
-        chart.add_data_from_jsonp('b', name='B')
-        result = run(chart)
-        self.assertEqual(result['navigator']['data'], [[0, 'a']])
-        self.assertEqual(loaded(result), {'A': [[0, 'a']], 'B': [[0, 'b']]})
-
-    def test_navigator_with_its_own_source(self):
-        chart = Highstock()
-        chart.add_data_from_jsonp('a', name='A')
-        chart.add_navi_series_from_jsonp('n')
-        chart.add_JSscript('chart.redraw();', 'end')
-        result = run(chart)
-        self.assertEqual(result['navigator']['data'], [[0, 'n']])
-        self.assertEqual(loaded(result), {'A': [[0, 'a']]})
-
-    def test_navigator_without_a_source(self):
-        chart = Highstock()
-        chart.add_navi_series_from_jsonp()
-        with self.assertRaises(OptionTypeError):
-            chart.buildcontent()
+pytestmark = pytest.mark.skipif(not HAVE_NODE, reason='needs node')
 
 
-if __name__ == '__main__':
-    unittest.main()
+@pytest.fixture
+def chart(chart_class):
+    return chart_class()
+
+
+@pytest.fixture
+def stock():
+    return Highstock()
+
+
+def test_each_series_gets_its_own_data(chart):
+    chart.add_data_from_jsonp('a', name='A')
+    chart.add_data_from_jsonp('b', name='B')
+    assert loaded(run(chart)) == {'A': [[0, 'a']], 'B': [[0, 'b']]}
+
+
+def test_different_data_names(chart):
+    chart.add_data_from_jsonp('a', data_name='first', name='A')
+    chart.add_data_from_jsonp('b', data_name='second', name='B')
+    assert loaded(run(chart)) == {'A': [[0, 'a']], 'B': [[0, 'b']]}
+
+
+@pytest.mark.parametrize('cls, kind', [
+    (Highchart, 'area'), (Highmap, 'heatmap'), (Highstock, 'candlestick')])
+def test_series_options_are_kept(cls, kind):
+    chart = cls()
+    chart.add_data_from_jsonp('a', series_type=kind, name='A', visible=False)
+    series, = run(chart)['drawn']
+    assert (series['type'], series['visible']) == (kind, False)
+
+
+@pytest.mark.parametrize('cls, kind', [
+    (Highchart, 'line'), (Highmap, 'map'), (Highstock, 'line')])
+def test_positional_arguments(cls, kind):
+    chart = cls()
+    chart.add_data_from_jsonp('a', 'json_data', kind, 'A')
+    assert loaded(run(chart)) == {'A': [[0, 'a']]}
+
+
+@pytest.mark.parametrize('inline_first', [True, False])
+def test_inline_and_jsonp_series_together(chart, inline_first):
+    if inline_first:
+        chart.add_data_set([[0, 1]], name='inline')
+    chart.add_data_from_jsonp('a', name='remote')
+    if not inline_first:
+        chart.add_data_set([[0, 1]], name='inline')
+    result = run(chart)
+    assert loaded(result) == {'inline': [[0, 1]], 'remote': [[0, 'a']]}
+    assert result['pending'] == []
+
+
+def test_series_are_drawn_after_loading(chart):
+    chart.add_data_from_jsonp('a', name='A')
+    assert [series['name'] for series in run(chart)['drawn']] == ['A']
+
+
+def test_map_scripts_can_use_the_data():
+    """Highmap scripts run after loading, so they can change the data by name."""
+    chart = Highmap()
+    chart.add_data_from_jsonp('a', data_name='first', name='A')
+    chart.add_data_from_jsonp('b', data_name='second', name='B')
+    chart.add_JSscript('first.push(1); second.push(2);', 'head')
+    assert loaded(run(chart)) == {'A': [[0, 'a'], 1], 'B': [[0, 'b'], 2]}
+
+
+def test_map_and_data_from_jsonp():
+    chart = Highmap()
+    chart.add_data_from_jsonp('a', name='A')
+    chart.add_data_from_jsonp('b', name='B')
+    chart.set_map_source('m', jsonp_map=True)
+    result = run(chart)
+    assert loaded(result) == {'A': [[0, 'a']], 'B': [[0, 'b']]}
+    assert result['drawn'][0]['mapData'] == [[0, 'm']]
+
+
+def test_navigator_uses_first_source(stock):
+    stock.add_navi_series_from_jsonp()
+    stock.add_data_from_jsonp('a', name='A')
+    stock.add_data_from_jsonp('b', name='B')
+    result = run(stock)
+    assert result['navigator']['data'] == [[0, 'a']]
+    assert loaded(result) == {'A': [[0, 'a']], 'B': [[0, 'b']]}
+
+
+def test_navigator_with_its_own_source(stock):
+    stock.add_data_from_jsonp('a', name='A')
+    stock.add_navi_series_from_jsonp('n')
+    stock.add_JSscript('chart.redraw();', 'end')
+    result = run(stock)
+    assert result['navigator']['data'] == [[0, 'n']]
+    assert loaded(result) == {'A': [[0, 'a']]}
+
+
+def test_navigator_without_a_source(stock):
+    stock.add_navi_series_from_jsonp()
+    with pytest.raises(OptionTypeError):
+        stock.buildcontent()
