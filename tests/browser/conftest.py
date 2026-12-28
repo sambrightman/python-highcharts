@@ -6,6 +6,7 @@ playwright's own Chromium. Set BROWSER_CHANNEL=chrome to use an installed Chrome
 import json
 import os
 import re
+import time
 
 import pytest
 
@@ -43,13 +44,31 @@ def cdn_url(request, monkeypatch):
     return request.param
 
 
+scripts = {}
+
+
+def answer_script(route):
+    """Download each script once, as CDNs may refuse clients that make many requests."""
+    url = route.request.url
+    if url not in scripts:
+        for delay in (1, 5, None):
+            response = route.fetch()
+            if response.ok or delay is None:
+                break
+            time.sleep(delay)
+        if not response.ok:
+            return route.fulfill(status=response.status)
+        scripts[url] = response.body()
+    route.fulfill(content_type='text/javascript', body=scripts[url])
+
+
 def answer(route):
     """Load scripts from their CDNs, and data from the local copies."""
     url = route.request.url
     if route.request.resource_type in ('stylesheet', 'image', 'font'):
         return route.fulfill(body='')  # only decoration in the examples
     if url.startswith(SCRIPT_HOSTS):
-        return route.continue_()
+        return answer_script(route)
     try:
         body = body_for(url)
     except AssertionError:
@@ -67,7 +86,8 @@ def draw(browser, cdn_url):
     errors = []
     page.on('pageerror', lambda error: errors.append('page error: %s' % error))
     page.on('console', lambda message: message.type in ('error', 'warning')
-            and errors.append('console %s: %s' % (message.type, message.text)))
+            and errors.append('console %s: %s %s' % (
+                message.type, message.text, message.location['url'])))
     page.on('requestfailed', lambda request: errors.append('failed: %s' % request.url))
 
     def draw(chart, series_count=None):
