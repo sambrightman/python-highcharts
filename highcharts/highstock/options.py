@@ -1,7 +1,8 @@
 # -*- coding: UTF-8 -*-
 from past.builtins import basestring
 
-from .highstock_types import OptionTypeError, Series, SeriesOptions
+from .highstock_types import OptionTypeError, Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
+from ..passthrough import warn_unknown
 from .common import Formatter, Events, Position, ContextButton, Options3d, ResetZoomButton, \
     Labels, PlotBands, PlotLines, Title, Items, Navigation, Handles, Background, Breaks, \
     DateTimeLabelFormats, Zones, Levels, Buttons, \
@@ -38,6 +39,7 @@ class BaseOptions(object):
                 if v is None:
                     self.__dict__[k] = None
                 elif k in PlotOptions.ALLOWED_OPTIONS.keys():
+                    warn_unknown(k, v, PLOT_OPTION_ALLOWED_ARGS["common"], PLOT_OPTION_ALLOWED_ARGS[k])
                     if self.__getattr__(k):
                         self.__dict__[k].update(series_type=k, **v)
                     else:

@@ -36,7 +36,10 @@ def tested_cdn_url():
 def browser():
     from playwright import sync_api
     with sync_api.sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel=os.environ.get('BROWSER_CHANNEL'))
+        browser = playwright.chromium.launch(
+            channel=os.environ.get('BROWSER_CHANNEL'),
+            # Without this, Chrome logs a warning when a page loads the sonification module
+            args=['--autoplay-policy=no-user-gesture-required'])
         yield browser
         browser.close()
 
@@ -139,5 +142,6 @@ def draw(browser, cdn_url, get_script):
             name: series.name, type: series.type, points: (series.points || []).length,
             navigator: series.options.className === 'highcharts-navigator-series'}))''')
 
+    draw.page = page
     yield draw
     page.close()

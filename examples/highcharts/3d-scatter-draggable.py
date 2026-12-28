@@ -54,13 +54,6 @@ options = {
     'subtitle': {
         'text': 'Click and drag the plot area to rotate in space'
     },
-    'plotOptions': {
-        'scatter': {
-            'width': 10,
-            'height': 10,
-            'depth': 10
-        }
-    },
     'yAxis': {
         'min': 0,
         'max': 10,

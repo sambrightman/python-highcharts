@@ -54,8 +54,19 @@ def set_group(chart, name, value, script_class):
 
 def warn(message):
     """Warn about the line that called this package."""
-    package = os.path.dirname(os.path.abspath(__file__))
+    package = os.path.join(os.path.dirname(os.path.abspath(__file__)), '')
     level, frame = 1, sys._getframe()
     while frame.f_back and os.path.abspath(frame.f_code.co_filename).startswith(package):
         level, frame = level + 1, frame.f_back
     warnings.warn(message, stacklevel=level)
+
+
+def warn_unknown(series_type, options, *allowed):
+    """Warn about options of a series that are not written to the page."""
+    if options.get('suppress_errors'):
+        return
+    unknown = [name for name in options
+               if name != 'suppress_errors' and not any(name in names for names in allowed)]
+    if unknown:
+        warn('Options not supported for %s series, and ignored: %s'
+             % (series_type, ', '.join(sorted(unknown))))

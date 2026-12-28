@@ -15,7 +15,7 @@ import re
 import datetime
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
-from ..passthrough import FREE_GROUPS, set_group
+from ..passthrough import FREE_GROUPS, set_group, warn_unknown
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, ColorAxisOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -23,7 +23,7 @@ from .options import BaseOptions, BoostOptions, ChartOptions, \
     PlotOptions, SeriesData, SubtitleOptions, TitleOptions, \
     TooltipOptions, xAxisOptions, yAxisOptions, MultiAxis
 
-from .highmap_types import Series, SeriesOptions
+from .highmap_types import Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
 from .common import Formatter, CSSObject, SVGObject, MapObject, JSfunction, RawJavaScriptText, \
     CommonObject, ArrayObject, ColorObject
 
@@ -294,6 +294,7 @@ class Highmap(object):
         self.mapdata_flag = True
         self.map = 'geojson'
         self.mapdata = json.dumps(geojson)
+        warn_unknown('map', kwargs, PLOT_OPTION_ALLOWED_ARGS['common'], PLOT_OPTION_ALLOWED_ARGS['map'])
 
         if self.data_is_coordinate:
             kwargs.update({'mapData': self.map})

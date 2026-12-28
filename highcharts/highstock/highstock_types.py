@@ -2,6 +2,7 @@
 from past.builtins import basestring
 
 import json, datetime
+from ..passthrough import warn, warn_unknown
 from .common import Formatter, Events, Position, ContextButton, Options3d, ResetZoomButton, DataGrouping, \
     Labels, Marker, Point, PlotBands, States, Tooltip, Title, Zones, Levels, Shadow, \
     JSfunction, ColorObject, CSSObject, SVGObject, \
@@ -241,6 +242,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "boostThreshold": int,
     "colors": list,
     "cropThreshold": int,
+    "height": int,
     "keys": list,
     "legendIndex": [int, float],
     "lineColor": (ColorObject, basestring, dict),
@@ -256,6 +258,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "style": (CSSObject, dict),
     "y": [int, float],
     "useHTML": bool,
+    "width": int,
   },
   "line": {
     "boostBlending": basestring,
@@ -533,10 +536,8 @@ class SeriesOptions(object):
                             self.__dict__.update({k:allowed_args[k][0](v)})
                     else:
                         self.__dict__.update({k:v})
-            else:
-                print(k,v)
-                if not self.suppress_errors:
-                    raise OptionTypeError("Option Type Mismatch: Expected: %s" % (allowed_args[k],))
+                elif not self.suppress_errors:
+                    warn('Option ignored, as its type is not supported: %s' % k)
 
 
     def process_kwargs(self,kwargs,series_type):
@@ -611,6 +612,10 @@ class Series(object):
           "data": data,
           "type": series_type,
           })
+
+        if not suppress_errors:
+            warn_unknown(series_type, kwargs, DATA_SERIES_ALLOWED_OPTIONS,
+                         PLOT_OPTION_ALLOWED_ARGS["common"], PLOT_OPTION_ALLOWED_ARGS.get(series_type, {}))
 
         # Series propertie can be input as kwargs, which is handled here
         for k, v in kwargs.items():

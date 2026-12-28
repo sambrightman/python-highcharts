@@ -1,7 +1,8 @@
 # -*- coding: UTF-8 -*-
 from past.builtins import basestring
 
-from .highmap_types import OptionTypeError, Series, SeriesOptions
+from .highmap_types import OptionTypeError, Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
+from ..passthrough import warn_unknown
 from .common import Formatter, Events, Position, ContextButton, Button, Options3d, ResetZoomButton, \
     DrillUpButton, Labels, DataClasses, Title, Items, Navigation, Background, Breaks, Marker, \
     DateTimeLabelFormats, JSfunction, ColorObject, CSSObject, SVGObject, CommonObject, ArrayObject
@@ -36,6 +37,7 @@ class BaseOptions(object):
                 if v is None:
                     self.__dict__[k] = None
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and self.ALLOWED_OPTIONS[k][0] is SeriesOptions:
+                    warn_unknown(k, v, PLOT_OPTION_ALLOWED_ARGS["common"], PLOT_OPTION_ALLOWED_ARGS[k])
                     if self.__getattr__(k):
                         self.__dict__[k].update(series_type=k, **v)
                     else:
