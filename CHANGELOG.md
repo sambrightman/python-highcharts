@@ -5,6 +5,19 @@ existing charts or code, such as a new major version of Highcharts. The third go
 fixes and newly supported options. Minor Highcharts releases need no release of this
 package.
 
+## 0.6.1 (unreleased)
+
+### Fixed
+
+- Charts in notebooks stayed at "Loading...." if they were 3D and had a color such as
+  `#ff0000`, or if their JavaScript had `//` comments or left out semicolons.
+- A chart `width` in percent, such as `100%`, raised an error in notebooks and drew nothing
+  in saved pages. It now fills that part of the notebook's cell or the page.
+- Datetimes in `zones` raised an error in Highchart and Highstock.
+- Programs built with PyInstaller include the page templates.
+- The example notebooks work again, and their saved charts are up to date.
+- The heatmap example drew a line.
+
 ## 0.6.0 (2026-12-28)
 
 ### Changed

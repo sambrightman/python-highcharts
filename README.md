@@ -248,6 +248,8 @@ chart.add_data_set(data, 'spline', 'Temperature', marker={'enabled': False})
 chart
 ```
 
+To fill the width of the cell, use `chart.set_options('chart', {'width': '100%'})`.
+
 ### Example notebooks:
 
 * [Highcharts](http://nbviewer.ipython.org/github/sambrightman/python-highcharts/blob/master/examples/ipynb/highcharts/Example1.ipynb)
