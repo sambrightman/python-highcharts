@@ -46,3 +46,19 @@ universal = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Only rules that find mistakes. Reformatting the code or sorting its imports would
+# make it hard to port changes from upstream and its other forks.
+[tool.ruff]
+# The lowest that ruff supports. The code must also run on Python 2.7.
+target-version = "py37"
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["B", "E722", "E9", "F", "W605"]
+ignore = [
+    "B007", # unused loop variables are harmless
+    "B018", # the examples end with H.htmlcontent, to show the chart in a notebook
+    "B904", # "raise ... from" does not exist in Python 2
+    "F401", # so are unused imports, and other code may rely on them
+]

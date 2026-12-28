@@ -4,9 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  # The tools for the browser tests
+  # The linter and the tools for the browser tests
   - package-ecosystem: pip
-    directory: /tests/browser
+    directory: /tests
     schedule:
       interval: weekly
   # The Highcharts version in the browser tests. See the comment in package.json.

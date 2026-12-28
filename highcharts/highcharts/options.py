@@ -400,8 +400,7 @@ class PlotOptions(BaseOptions):
 class SeriesData(BaseOptions):
     """ Another Special Case: Stores Data Series in an array for returning to the chart object """
     def __init__(self):
-        #self.__dict__.update([])
-        self = []
+        pass
 
 
 class SubtitleOptions(BaseOptions):

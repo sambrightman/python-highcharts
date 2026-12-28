@@ -86,7 +86,7 @@ options = {
 
 H.set_dict_options(options)
 
-"""
+r"""
 Load data and map data directly from url using jsonp_loader and js_map_loader
 1. jsonp_loader(url, prefix_regex=r'^(.*\()', suffix_regex=r'(\);)$', sub_d=None, sub_by='')
     jsonp_loader is to request (JSON) data from a server in a different domain (JSONP)

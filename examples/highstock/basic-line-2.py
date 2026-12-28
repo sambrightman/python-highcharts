@@ -4,7 +4,7 @@ Highstock Demos
 Single line series: http://www.highcharts.com/stock/demo/basic-line
 """
 
-"""
+r"""
 This example generates the same highstocks chart as Example1-basic-line.py,
 but use jsonp_loader from highstock_helper instead of add_data_from_jsonp
 

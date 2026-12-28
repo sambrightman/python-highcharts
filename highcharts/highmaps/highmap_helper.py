@@ -156,7 +156,7 @@ def _path_to_array(path):
     for i, v in enumerate(path):
         try:
             path[i] = float(v)
-        except:
+        except ValueError:
             pass
     return path
 

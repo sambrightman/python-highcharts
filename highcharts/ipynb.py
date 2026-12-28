@@ -7,8 +7,8 @@ Adapted from python-nvd3: https://github.com/areski/python-nvd3/blob/develop/nvd
 '''
 
 try:
-    _ip = get_ipython()
-except:
+    _ip = get_ipython()  # noqa: F821 (only exists in IPython)
+except NameError:
     _ip = None
 if _ip and (_ip.__module__.startswith('IPython') or _ip.__module__.startswith('ipykernel')):
 
