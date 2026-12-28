@@ -13,6 +13,12 @@
 
 {% block body_content %}
 
+        {# The navigator needs its data when the chart is created #}
+        {% if chart.jsonp_navi_flag %}
+            $.getJSON({{chart.jsonp_navi_url}}, function ({{chart.jsonp_data}})
+            {
+        {% endif %}
+
             Highcharts.setOptions({{chart.setoption}});
             var option = {{chart.option}};
 
@@ -44,6 +50,10 @@
 
         {% if chart.jscript_end_flag %}
             {{chart.jscript_end}}
+        {% endif %}
+
+        {% if chart.jsonp_navi_flag %}
+            });
         {% endif %}
 
 {% endblock body_end %}

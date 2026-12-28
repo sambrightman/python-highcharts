@@ -85,6 +85,8 @@ class Highstock(object):
         # Data from jsonp
         self.jsonp_data_flag = False
         self.jsonp_data_sources = [] # (index in data_temp, url) of each JSONP series
+        self.jsonp_navi_flag = False
+        self.jsonp_navi_url = None
         
         # javascript
         self.jscript_head_flag = False
@@ -227,11 +229,16 @@ class Highstock(object):
         self.navi_seri_temp = series_data
 
     def add_navi_series_from_jsonp(self, data_src=None, data_name='json_data', series_type="line", **kwargs):
-        """set series for navigator option in highstocks"""
+        """set series for navigator option in highstocks
+        data_src defaults to the source of the first series added by add_data_from_jsonp
+        """
+
+        self.jsonp_navi_flag = True
+        if data_src is not None:
+            self.jsonp_navi_url = json.dumps(data_src)
 
         if not self.jsonp_data_flag:
             self.jsonp_data_flag = True
-            self.jsonp_data_url = json.dumps(data_src) 
             
             if data_name == 'data':
                 data_name = 'json_'+ data_name
@@ -310,6 +317,11 @@ class Highstock(object):
         
         if self.navi_seri_flag:        
             self.navi_seri = json.dumps(self.navi_seri_temp, cls = HighchartsEncoder)
+
+        if self.jsonp_navi_flag and not self.jsonp_navi_url:
+            if not self.jsonp_data_sources:
+                raise OptionTypeError("No source for the navigator series: pass data_src or use add_data_from_jsonp")
+            self.jsonp_navi_url = self.jsonp_data_sources[0][1]
 
         self._htmlcontent = self.template_content_highcharts.render(chart=self).encode('utf-8')
 

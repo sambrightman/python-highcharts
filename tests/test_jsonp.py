@@ -8,6 +8,7 @@ import subprocess
 import unittest
 
 from highcharts import Highchart, Highstock
+from highcharts.highstock.highstock import OptionTypeError
 
 try:
     subprocess.check_output(['node', '--version'])
@@ -107,6 +108,30 @@ class TestJsonp(unittest.TestCase):
                 result = run(chart)
                 self.assertEqual(loaded(result), {'inline': [[0, 1]], 'remote': [[0, 'a']]})
                 self.assertEqual(result['pending'], [])
+
+    def test_navigator_uses_first_source(self):
+        chart = Highstock()
+        chart.add_navi_series_from_jsonp()
+        chart.add_data_from_jsonp('a', name='A')
+        chart.add_data_from_jsonp('b', name='B')
+        result = run(chart)
+        self.assertEqual(result['navigator']['data'], [[0, 'a']])
+        self.assertEqual(loaded(result), {'A': [[0, 'a']], 'B': [[0, 'b']]})
+
+    def test_navigator_with_its_own_source(self):
+        chart = Highstock()
+        chart.add_data_from_jsonp('a', name='A')
+        chart.add_navi_series_from_jsonp('n')
+        chart.add_JSscript('chart.redraw();', 'end')
+        result = run(chart)
+        self.assertEqual(result['navigator']['data'], [[0, 'n']])
+        self.assertEqual(loaded(result), {'A': [[0, 'a']]})
+
+    def test_navigator_without_a_source(self):
+        chart = Highstock()
+        chart.add_navi_series_from_jsonp()
+        with self.assertRaises(OptionTypeError):
+            chart.buildcontent()
 
 
 if __name__ == '__main__':
