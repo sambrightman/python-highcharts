@@ -1,0 +1,26 @@
+# Checks that this package supports the options in Highcharts' own demos. See
+# tools/check_demos.py. It loads a lot from other sites, so it is not part of the tests.
+#
+# The demos have no clear licence: do not cache or upload them here.
+name: Demos
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 5 1 * *'
+
+permissions:
+  contents: read
+
+jobs:
+  demos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - run: pip install . -r tests/requirements.txt
+      - run: playwright install --with-deps --only-shell chromium
+      - run: python tools/check_demos.py --limit 1000

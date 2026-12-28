@@ -14,6 +14,8 @@ option is set by itself on the Python chart, which can go wrong in three ways:
 
 This needs git, node, a browser and tests/requirements.txt. Set BROWSER_CHANNEL=chrome to
 use an installed Chrome. Later runs reuse the captured options, unless --capture is given.
+
+The exit status is 1 if there are any problems, or if too few demos worked to tell.
 """
 import argparse
 import asyncio
@@ -474,6 +476,9 @@ def main():
     for name, errors in missing:
         print('  %-40s %s' % (name, '; '.join(errors)[:100]))
     report.print(args.limit)
+    if len(missing) * 10 > len(demos) or not demos:
+        sys.exit('\nToo few demos made a chart, so this may have missed problems.')
+    sys.exit(1 if report.demos else 0)
 
 
 if __name__ == '__main__':
