@@ -76,10 +76,7 @@ class Highstock(object):
             ]
 
         # set CSS src
-        self.CSSsource = [
-                'https://www.highcharts.com/highslide/highslide.css',
-
-            ]
+        self.CSSsource = []
         # set data
         self.data = []
         self.data_temp = []

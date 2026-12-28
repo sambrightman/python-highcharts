@@ -83,10 +83,7 @@ class Highchart(object):
             ]
 
         # set CSS src
-        self.CSSsource = [
-                'https://www.highcharts.com/highslide/highslide.css',
-
-            ]
+        self.CSSsource = []
 
         self.offline = kwargs.get("offline", False)
 
@@ -357,15 +354,16 @@ class Highchart(object):
 
 
         if self.offline:
-            opener = urllib.request.build_opener()
-            opener.addheaders = [('User-Agent', 'Mozilla/5.0')]
+            def download(url):
+                request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+                return urllib.request.urlopen(request).read().decode('utf-8')
 
             self.header_css = [
-                '<style>%s</style>' % opener.open(h).read() for h in self.CSSsource
+                '<style>%s</style>' % download(h) for h in self.CSSsource
             ]
 
             self.header_js = [
-                '<script type="text/javascript">%s</script>' % opener.open(h).read() for h in self.JSsource
+                '<script type="text/javascript">%s</script>' % download(h) for h in self.JSsource
             ]
         else:
             self.header_css = [

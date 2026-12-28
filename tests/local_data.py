@@ -53,6 +53,8 @@ DATA = [
 def body_for(url):
     if '/mapdata/' in url and url.endswith('.js'):
         return map_script(url.split('/mapdata/')[1][:-len('.js')])
+    if '/npm/highcharts@' in url or 'jquery' in url:
+        return u'/* %s: \u00e9 */' % url.split('/')[-1]
     query = parse_qs(urlparse(url).query)
     path = query.get('filename', [urlparse(url).path])[0]
     for ending, data in DATA:
