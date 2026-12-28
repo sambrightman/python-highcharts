@@ -25,14 +25,10 @@
             option.drilldown.series = drilldowndata;
         {% endif %} 
 
-            var chart = new Highcharts.Chart(option);
-
             var data = {{chart.inline_data}};
-            var dataLen = data.length;
-            for (var ix = 0; ix < dataLen; ix++) {
-                chart.addSeries(data[ix], false);
-            }
-        chart.redraw();
+            option.series = data;
+
+            var chart = new Highcharts.Chart(option);
 
         {% for index, data_url in chart.jsonp_data_sources %}
             $.getJSON({{data_url}}, function ({{chart.jsonp_data}})
