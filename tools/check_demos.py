@@ -82,6 +82,7 @@ window.captured = [];
     if (typeof value === 'number') return isFinite(value) ? value : null;
     if (value instanceof Date) return value.getTime();
     if (value === null || typeof value !== 'object') return value;
+    if (ArrayBuffer.isView(value)) value = Array.from(value);
     if (parents.includes(value) || value instanceof Node) return null;
     parents = parents.concat([value]);
     if (Array.isArray(value)) return value.slice(0, MAX_ITEMS).map(v => copy(v, parents) ?? null);

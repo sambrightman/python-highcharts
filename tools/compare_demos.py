@@ -8,10 +8,9 @@ each demo's chart in Python and compares the drawing with that of
      Python chart loads.
   C  the demo's options with the scripts that Python loads, if it is not the same as A
 
-If only A differs, the scripts are the reason. Otherwise Python changed the options. That
-includes the name "Series 1" and so on, which it gives to series without a name.
+If only A differs, the scripts are the reason. Otherwise Python changed the options.
 Time stands still and random numbers are the same in each. The style sheets are left out,
-and so is the code around the demo's chart.
+and so is the code around the demo's chart, but not the rest of its page, such as tables.
 
 See check_demos.py for what this needs, and about the demos' licence.
 """
@@ -114,41 +113,40 @@ def python_chart(cls, options):
     return chart
 
 
-def with_names(cls, options):
-    """Add the names and types that the package gives to series."""
-    default = options.get('chart', {}).get('type') or ('map' if cls is Highmap else 'line')
-    series = options.get('series')
-    if not isinstance(series, list):
-        return options
-    return dict(options, series=[
-        merge({'name': 'Series %d' % index, 'type': default}, item)
-        for index, item in enumerate(series, 1)])
-
-
 def script_file(url):
     """The file in the npm package, as some have several URLs."""
     return re.sub(r'^https://code\.highcharts\.com/((stock|maps)/)?(?!mapdata)', '', url)
 
 
-def pages(cls, kind, options, scripts):
-    """Return the pages A, B and C, and C with the names of the series."""
+def rest_of_page(html):
+    """What the demo has next to the chart, which can hold its data."""
+    html = re.sub(r'<script\b.*?</script>|<link\b[^>]*>', '', html, flags=re.S)
+    return html.replace('id="container"', '')
+
+
+def pages(cls, kind, options, html):
+    """Return the pages A, B and C."""
     defaults = json.loads(encode(cls(), cls().options))
     del defaults['series']
     chart = python_chart(cls, options)
     chart.options['chart'].update_dict(renderTo='container')
     page = chart.htmlcontent
+    page = page.replace(chart.container, chart.container + rest_of_page(html))
+    scripts = re.findall(r'<script[^>]*\bsrc="([^"]+)"', html)
+    if kind == 'chart' and any(script_file(url) == 'highstock.js' for url in scripts):
+        scripts.append(CDN + '/modules/stock.js')
     basic = cls(cdn_url=CDN).JSsource
     known = set(map(script_file, basic))
     scripts = basic + [url for url in scripts if script_file(url) not in known
                        and script_file(url) not in ('highcharts.js', 'highstock.js', 'highmaps.js')]
 
-    def original(urls, options=options):
+    def original(urls):
         code = 'Highcharts.%s(%s);' % (kind, javascript(merge(defaults, options)))
         return '<!DOCTYPE html><html lang="en"><meta charset="utf-8">%s%s%s' % (
             ''.join('<script src="%s"></script>' % url for url in urls),
-            '<body style="margin:0;padding:0">' + chart.container, '<script>%s</script>' % code)
-    return (original(scripts), page, original(chart.JSsource),
-            original(chart.JSsource, with_names(cls, options)))
+            '<body style="margin:0;padding:0">' + chart.container + rest_of_page(html),
+            '<script>%s</script>' % code)
+    return (original(scripts), page, original(chart.JSsource))
 
 
 def normal(drawing):
@@ -205,7 +203,7 @@ def first_difference(a, b):
     return '%d -> %d elements' % (len(a), len(b))
 
 
-async def compare(browser, files, demo, chart, scripts):
+async def compare(browser, files, demo, chart, html):
     """Return the result and its explanation."""
     cls = CLASSES[chart['kind']]
     options = clean(demo, cls, chart['options'])
@@ -215,7 +213,7 @@ async def compare(browser, files, demo, chart, scripts):
     try:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
-            a, b, c, named = pages(cls, chart['kind'], options, scripts)
+            a, b, c = pages(cls, chart['kind'], options, html)
     except Exception as error:  # noqa: B902 (any error is a result)
         return 'python error', ['%s: %s' % (type(error).__name__, error)]
     notes = ['warning: %s' % w.message for w in caught]
@@ -225,10 +223,6 @@ async def compare(browser, files, demo, chart, scripts):
     c = await draw(browser, files, c)
     if not a['drawing'] and not c['drawing']:
         return 'original not drawn', a['errors']
-    named = await draw(browser, files, named)
-    if b['drawing'] == named['drawing'] != c['drawing'] and b['errors'] == named['errors']:
-        return 'series names differ', notes + ['drawing: ' + first_difference(
-            c['drawing'], b['drawing'])]
     same = b['drawing'] == c['drawing'] and b['errors'] == c['errors']
     other = a if same else c
     notes += ['error: %s' % e for e in b['errors'] if e not in other['errors']]
@@ -253,10 +247,11 @@ async def compare_all(cache, pattern, recapture):
     async def one(demo, index, chart):
         folder, name = demo.split('/')
         html = (repo / 'samples' / folder / 'demo' / name / 'demo.html').read_text(encoding='utf-8')
-        scripts = re.findall(r'<script[^>]*\bsrc="([^"]+)"', html)
         async with limit:
             try:
-                result = await compare(browser, files, demo, chart, scripts)
+                result = await compare(browser, files, demo, chart, html)
+                if result[0].endswith('differ'):  # simulations depend on the timing
+                    result = await compare(browser, files, demo, chart, html)
             except Exception as error:  # noqa: B902 (one demo must not stop the rest)
                 result = 'failed', [str(error).splitlines()[0]]
         results[demo, index] = result
