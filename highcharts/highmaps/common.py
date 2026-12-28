@@ -148,7 +148,7 @@ class MapObject(object):
         if mapdata:
             if isinstance(mapdata, basestring):
                 self.map = RawJavaScriptText(mapdata)
-            elif isinstance(mapdata, JSfunction):
+            elif isinstance(mapdata, (JSfunction, dict, list)):
                 self.map = mapdata
             else:
                 raise OptionTypeError("Option Type Mismatch: Expected: %s" % basestring)
@@ -169,11 +169,12 @@ class ColorObject(object):
 
         if color:
             if isinstance(color, dict):
-                tmp = []
-                for i, item in enumerate(color['stops']):
-                    tmp.append([RawJavaScriptText(x) if isinstance(x, basestring) and any([REGEX_LIST[key].search(x) for key in REGEX_LIST.keys()])
-                                else x for x in item ])
-                color['stops'] = tmp
+                if 'stops' in color:
+                    tmp = []
+                    for i, item in enumerate(color['stops']):
+                        tmp.append([RawJavaScriptText(x) if isinstance(x, basestring) and any([REGEX_LIST[key].search(x) for key in REGEX_LIST.keys()])
+                                    else x for x in item ])
+                    color['stops'] = tmp
                 self.color = color
             elif any([REGEX_LIST[key].search(color) for key in REGEX_LIST.keys()]):
                 self.color = RawJavaScriptText(color)
@@ -278,9 +279,11 @@ class CommonObject(object):
     def update(self, kwargs):
         for k, v in kwargs.items():
             if k in self.ALLOWED_OPTIONS:
-                if isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), CommonObject):
+                if v is None:
+                    self.__dict__[k] = None
+                elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), CommonObject):
                     # re-construct input dict with existing options in objects
-                    if k in self.__dict__:
+                    if self.__dict__.get(k) is not None:
                         if isinstance(v, dict):
                             self.__options__()[k].update(v)
                         else:
@@ -300,7 +303,7 @@ class CommonObject(object):
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and \
                     (isinstance(self.ALLOWED_OPTIONS[k][0](), CSSObject) or isinstance(self.ALLOWED_OPTIONS[k][0](), SVGObject)):
-                    if k in self.__dict__:
+                    if self.__dict__.get(k) is not None:
                         for key, value in v.items():
                             self.__dict__[k].__options__().update({key:value})
                     else:
@@ -329,7 +332,9 @@ class CommonObject(object):
 
         for k, v in kwargs.items():
             if k in self.ALLOWED_OPTIONS:
-                if self.__validate_options__(k,v,self.ALLOWED_OPTIONS[k]):
+                if v is None:
+                    self.__dict__[k] = None
+                elif self.__validate_options__(k,v,self.ALLOWED_OPTIONS[k]):
                     if isinstance(self.ALLOWED_OPTIONS[k], tuple) and \
                         self.ALLOWED_OPTIONS[k][0] in IDV_OBJECT_LIST:
                         if isinstance(v, dict):
@@ -343,7 +348,7 @@ class CommonObject(object):
                     else:
                         self.__dict__.update({k:v})
                 else:
-                    raise OptionTypeError("Option Type Mismatch: Expected: %s" % self.ALLOWED_OPTIONS[k])
+                    raise OptionTypeError("Option Type Mismatch: Expected: %s" % (self.ALLOWED_OPTIONS[k],))
             else:
                 raise OptionTypeError("Option: %s Not Allowed For CommonObject:" % k)
 
@@ -352,6 +357,7 @@ class Events(CommonObject):
     """ Class for event listener """
 
     ALLOWED_OPTIONS = {
+    "render": (JSfunction, basestring),
     "addSeries": (JSfunction, basestring),
     "afterPrint": (JSfunction, basestring),
     "beforePrint": (JSfunction, basestring),
@@ -570,6 +576,7 @@ class Hover(CommonObject):
 
 class States(CommonObject):
     ALLOWED_OPTIONS = {
+    "inactive": dict,
     "hover": (Hover, dict),
     "normal": dict, #need animation object
     "select": (Select, dict)
@@ -625,7 +632,9 @@ class ArrayObject(object):
         temp = {}
         for k, v in kwargs.items():
             if k in self.ALLOWED_OPTIONS:
-                if self.__validate_options__(k,v,self.ALLOWED_OPTIONS[k]):
+                if v is None:
+                    temp[k] = None
+                elif self.__validate_options__(k,v,self.ALLOWED_OPTIONS[k]):
                     if isinstance(self.ALLOWED_OPTIONS[k], tuple) and \
                         self.ALLOWED_OPTIONS[k][0] in IDV_OBJECT_LIST:
                         if isinstance(v, dict):
@@ -639,7 +648,7 @@ class ArrayObject(object):
                     else:
                         temp.update({k:v})
                 else:
-                    raise OptionTypeError("Option Type Mismatch: Expected: %s" % self.ALLOWED_OPTIONS[k])
+                    raise OptionTypeError("Option Type Mismatch: Expected: %s" % (self.ALLOWED_OPTIONS[k],))
             else:
                 raise OptionTypeError("Option: %s Not Allowed For ArrayObject:" % k)
         self.data.append(temp)

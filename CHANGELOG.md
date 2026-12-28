@@ -5,6 +5,34 @@ existing charts or code, such as a new major version of Highcharts. The third go
 fixes and newly supported options. Minor Highcharts releases need no release of this
 package.
 
+## 0.5.1 (2026-12-28)
+
+### Changed
+
+- Series options that are not supported give a warning. They are still left out of the
+  page, as before. `suppress_errors=True` hides the warning.
+
+### Added
+
+- All charts: the option groups `accessibility`, `annotations`, `caption`, `data`,
+  `dataTable`, `palette`, `responsive`, `sonification` and `time`. They are passed to
+  Highcharts without checking them.
+- Highmap: `mapView`, and `series` in `plotOptions`.
+- Highstock: `colorAxis`, and `width` and `height` for flags.
+- All charts: `zooming`, `scrollablePlotArea`, `styledMode`, `plotBorderRadius` and the
+  `render` event for the chart, `format`, `fixed` and `outside` for the tooltip,
+  `visible` and `accessibility` for axes, and the `inactive` state.
+- Highchart: `innerSize` for the pane, and lists of panes.
+- Highchart and Highmap: lists of color axes.
+
+### Fixed
+
+- `None` is written to the page as `null`, which turns things off, such as an axis title.
+  It was ignored or raised an error.
+- Pattern fills, map data given as a list or dict, and `buttonTheme` in Highstock's range
+  selector raised errors.
+- Setting `plotOptions` a second time raised a `KeyError` if an option was not supported.
+
 ## 0.5.0 (2026-12-28)
 
 The first release of this fork. Changes since python-highcharts 0.4.2:

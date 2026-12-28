@@ -12,6 +12,7 @@ def example_name(path):
     return os.path.relpath(path, os.path.join(ROOT, 'examples'))
 
 
+@pytest.mark.filterwarnings('error:Option')
 @pytest.mark.parametrize('path', EXAMPLES, ids=example_name)
 def test_example(run_example, path):
     chart = run_example(path)

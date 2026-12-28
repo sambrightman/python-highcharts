@@ -74,3 +74,40 @@ def test_map_in_chart_options(draw, cdn_url):
     chart.set_options('chart', {'map': 'custom/world'})
     chart.add_data_set([{'hc-key': 'us-al', 'value': 1}], 'map', 'A', joinBy='hc-key')
     assert draw(chart)[0]['points'] == 2
+
+
+def test_groups_of_options(draw, cdn_url, chart_class):
+    """The scripts that the groups need load without errors."""
+    chart = chart_class()
+    chart.add_data_set([[0, 1, 2], [1, 2, 3]], 'heatmap' if chart_class is Highmap else 'line', 'A')
+    chart.set_dict_options({
+        'accessibility': {'description': 'a'},
+        'annotations': [{'labels': [{'point': {'x': 9, 'y': 9}, 'text': 'a'}]}],
+        'caption': {'text': 'a'},
+        'colorAxis': {'min': 0},
+        'responsive': {'rules': [{'condition': {'maxWidth': 9999},
+                                  'chartOptions': {'legend': {'enabled': False}}}]},
+        'sonification': {'duration': 1000},
+        'time': {'timezone': 'Europe/London'},
+    })
+    assert names(draw(chart)) == ['A']
+    assert draw.page.evaluate('''() => {
+        const chart = Highcharts.charts.find(Boolean);
+        return [chart.annotations.length, chart.colorAxis.length, !!chart.sonification,
+                chart.legend.options.enabled, chart.caption.textStr];
+    }''') == [1, 1, True, False, 'a']
+
+
+def test_data_from_a_table(draw, cdn_url):
+    chart = Highchart()
+    chart.set_options('data', {'csv': 'x,A\n1,2\n2,3'})
+    assert names(draw(chart, series_count=1)) == ['A']
+
+
+def test_map_view(draw, cdn_url):
+    chart = Highmap()
+    chart.set_options('mapView', {'projection': {'name': 'Miller'}})
+    chart.add_data_set([], 'map', 'A', mapData=[{'path': 'M 0 0 L 9 9 L 9 0 Z', 'name': 'a'}])
+    assert names(draw(chart)) == ['A']
+    assert draw.page.evaluate(
+        '() => Highcharts.charts.find(Boolean).mapView.projection.options.name') == 'Miller'

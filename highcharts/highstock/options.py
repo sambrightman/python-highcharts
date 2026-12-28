@@ -1,7 +1,8 @@
 # -*- coding: UTF-8 -*-
 from past.builtins import basestring
 
-from .highstock_types import OptionTypeError, Series, SeriesOptions
+from .highstock_types import OptionTypeError, Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
+from ..passthrough import warn_unknown
 from .common import Formatter, Events, Position, ContextButton, Options3d, ResetZoomButton, \
     Labels, PlotBands, PlotLines, Title, Items, Navigation, Handles, Background, Breaks, \
     DateTimeLabelFormats, Zones, Levels, Buttons, \
@@ -35,7 +36,10 @@ class BaseOptions(object):
         for k, v in kwargs.items():
             if k in self.ALLOWED_OPTIONS:
                 #if isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), SeriesOptions):
-                if k in PlotOptions.ALLOWED_OPTIONS.keys():
+                if v is None:
+                    self.__dict__[k] = None
+                elif k in PlotOptions.ALLOWED_OPTIONS.keys():
+                    warn_unknown(k, v, PLOT_OPTION_ALLOWED_ARGS["common"], PLOT_OPTION_ALLOWED_ARGS[k])
                     if self.__getattr__(k):
                         self.__dict__[k].update(series_type=k, **v)
                     else:
@@ -104,7 +108,7 @@ class BaseOptions(object):
 
 
     def __getattr__(self, item):
-        if not item in self.__dict__:
+        if self.__dict__.get(item) is None:
             return None # Attribute Not Set
         else:
             return True
@@ -123,6 +127,10 @@ class BoostOptions(BaseOptions):
 
 class ChartOptions(BaseOptions):
     ALLOWED_OPTIONS = {
+        "plotBorderRadius": [int, float, basestring],
+        "scrollablePlotArea": dict,
+        "styledMode": bool,
+        "zooming": dict,
         "alignTicks": bool,
         "animation": [bool, dict, basestring],
         "backgroundColor": (ColorObject, basestring, dict),
@@ -407,6 +415,9 @@ class TitleOptions(BaseOptions):
 
 class TooltipOptions(BaseOptions):
     ALLOWED_OPTIONS = {
+        "fixed": bool,
+        "format": basestring,
+        "outside": bool,
         "animation": bool,
         "backgroundColor": (ColorObject, basestring, dict),
         "borderColor": (ColorObject, basestring, dict),
@@ -437,6 +448,8 @@ class TooltipOptions(BaseOptions):
 
 class xAxisOptions(BaseOptions):
     ALLOWED_OPTIONS = {
+        "accessibility": dict,
+        "visible": bool,
         "allowDecimals": bool,
         "alternateGridColor": (ColorObject, basestring, dict),
         "breaks":(Breaks, list),
@@ -496,6 +509,8 @@ class xAxisOptions(BaseOptions):
 
 class yAxisOptions(BaseOptions):
     ALLOWED_OPTIONS = {
+        "accessibility": dict,
+        "visible": bool,
         "allowDecimals": bool,
         "alternateGridColor": (ColorObject, basestring, dict),
         "breaks": (Breaks, list),

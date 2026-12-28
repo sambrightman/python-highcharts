@@ -15,6 +15,7 @@ import re
 import datetime
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
+from ..passthrough import FREE_GROUPS, set_group, warn_unknown
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, ColorAxisOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -22,7 +23,7 @@ from .options import BaseOptions, BoostOptions, ChartOptions, \
     PlotOptions, SeriesData, SubtitleOptions, TitleOptions, \
     TooltipOptions, xAxisOptions, yAxisOptions, MultiAxis
 
-from .highmap_types import Series, SeriesOptions
+from .highmap_types import Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
 from .common import Formatter, CSSObject, SVGObject, MapObject, JSfunction, RawJavaScriptText, \
     CommonObject, ArrayObject, ColorObject
 
@@ -293,6 +294,7 @@ class Highmap(object):
         self.mapdata_flag = True
         self.map = 'geojson'
         self.mapdata = json.dumps(geojson)
+        warn_unknown('map', kwargs, PLOT_OPTION_ALLOWED_ARGS['common'], PLOT_OPTION_ALLOWED_ARGS['map'])
 
         if self.data_is_coordinate:
             kwargs.update({'mapData': self.map})
@@ -338,7 +340,9 @@ class Highmap(object):
 
         if force_options: # not to use unless it is really needed
             self.options[option_type].update(option_dict)
-        elif (option_type == 'yAxis' or option_type == 'xAxis') and isinstance(option_dict, list):
+        elif option_type in FREE_GROUPS + ['mapView']:
+            set_group(self, option_type, option_dict, RawJavaScriptText)
+        elif option_type in ('xAxis', 'yAxis', 'colorAxis') and isinstance(option_dict, list):
             self.options[option_type] = MultiAxis(option_type)
             for each_dict in option_dict:
                 self.options[option_type].update(**each_dict)
@@ -486,7 +490,7 @@ class HighchartsEncoder(json.JSONEncoder):
             return RawJavaScriptText(obj)
         elif isinstance(obj, BaseOptions) or isinstance(obj, MultiAxis):
             return obj.__jsonable__()
-        elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction) \
+        elif isinstance(obj, CSSObject) or isinstance(obj, SVGObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction) \
             or isinstance(obj, MapObject):
             return obj.__jsonable__()
         elif isinstance(obj, SeriesOptions) or isinstance(obj, Series):
