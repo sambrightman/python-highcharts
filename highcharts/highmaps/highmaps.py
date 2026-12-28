@@ -74,6 +74,7 @@ class Highmap(object):
                 self.cdn_url + '/highmaps.js',
                 self.cdn_url + '/modules/data.js',
                 self.cdn_url + '/modules/exporting.js',
+                self.cdn_url + '/modules/accessibility.js',
                 self.cdn_url + '/modules/boost.js',  # should always be last
             ]
 

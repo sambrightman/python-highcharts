@@ -71,6 +71,7 @@ class Highstock(object):
                 'https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js',
                 self.cdn_url + '/highstock.js',
                 self.cdn_url + '/modules/exporting.js',
+                self.cdn_url + '/modules/accessibility.js',
                 self.cdn_url + '/highcharts-more.js',
                 self.cdn_url + '/modules/boost.js',  # should always be last
             ]

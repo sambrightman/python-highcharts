@@ -79,6 +79,7 @@ class Highchart(object):
                 self.cdn_url + '/modules/heatmap.js',
                 self.cdn_url + '/modules/wordcloud.js',
                 self.cdn_url + '/modules/exporting.js',
+                self.cdn_url + '/modules/accessibility.js',
                 self.cdn_url + '/modules/boost.js',  # should always be last
             ]
 
