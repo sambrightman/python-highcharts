@@ -12,10 +12,16 @@ import urllib.request
 DEFAULT_CDN_URL = 'https://cdn.jsdelivr.net/npm/highcharts@13'
 
 
+# Files that were downloaded for offline pages, by URL. Kept until Python exits.
+downloads = {}
+
+
 def download(url):
-    # Some CDNs refuse the default urllib user agent
-    request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-    return urllib.request.urlopen(request).read().decode('utf-8')
+    if url not in downloads:
+        # Some CDNs refuse the default urllib user agent
+        request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        downloads[url] = urllib.request.urlopen(request).read().decode('utf-8')
+    return downloads[url]
 
 
 def header_elements(css_urls, js_urls, offline=False):

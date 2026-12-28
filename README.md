@@ -43,10 +43,12 @@ To choose a version, or use your own copy of the [npm package](https://www.npmjs
 chart = Highchart(cdn_url='https://cdn.jsdelivr.net/npm/highcharts@12')
 ```
 
-To put the scripts in the page itself, so that it needs no connection:
+To put the scripts in the page itself, so that it can be viewed without a connection:
 ```python
 chart = Highchart(offline=True)
 ```
+
+Creating the page still needs a connection, to download the scripts. They are kept in memory, so later pages do not download them again until Python restarts. Data that the page loads itself, such as with `add_data_from_jsonp`, is not included.
 
 Both work for `Highchart`, `Highstock` and `Highmap`.
 

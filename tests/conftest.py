@@ -18,8 +18,9 @@ from local_data import LocalHandler
 
 
 @pytest.fixture(autouse=True)
-def local_data():
+def local_data(monkeypatch):
     """Keep the tests off the network."""
+    monkeypatch.setattr('highcharts.cdn.downloads', {})
     urllib.request.install_opener(urllib.request.build_opener(LocalHandler()))
     yield
     urllib.request.install_opener(None)

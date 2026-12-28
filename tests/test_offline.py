@@ -3,6 +3,7 @@
 import io
 
 from highcharts.cdn import header_elements
+from local_data import LocalHandler
 
 
 def test_scripts_are_in_the_page(chart_class):
@@ -34,3 +35,17 @@ def test_saved_page_is_utf8(chart_class, tmpdir):
     chart.save_file(str(tmpdir.join('chart')))
     with io.open(str(tmpdir.join('chart.html')), encoding='utf-8') as f:
         assert u'\u00e9' in f.read()
+
+
+def test_scripts_are_downloaded_once(chart_class, monkeypatch):
+    requests = []
+    http_open = LocalHandler.http_open
+
+    def record(self, request):
+        requests.append(request.get_full_url())
+        return http_open(self, request)
+
+    monkeypatch.setattr(LocalHandler, 'https_open', record)
+    pages = [chart_class(offline=True).htmlcontent for _ in range(2)]
+    assert '/* boost.js' in pages[1]
+    assert sorted(requests) == sorted(chart_class().JSsource)
