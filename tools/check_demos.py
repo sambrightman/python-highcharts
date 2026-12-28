@@ -105,6 +105,51 @@ window.captured = [];
 """.replace('MAX_ITEMS', str(MAX_ITEMS))
 
 
+# Made-up data
+
+def forecast():
+    return json.dumps({'properties': {'timeseries': [{
+        'time': '2025-06-%02dT%02d:00:00Z' % (1 + hour // 24, hour % 24),
+        'data': {
+            'instant': {'details': {
+                'air_temperature': 10 + hour % 7, 'wind_speed': 1 + hour % 9,
+                'wind_from_direction': hour * 15 % 360, 'air_pressure_at_sea_level': 1010 + hour % 5}},
+            'next_1_hours': {'summary': {'symbol_code': 'cloudy'},
+                             'details': {'precipitation_amount': hour % 3}},
+        }} for hour in range(60)]}})
+
+
+def sheet():
+    """Columns that suit both maps: codes, names, two counts and a percentage."""
+    codes = ['CA', 'TX', 'NY', 'FL', 'US', 'FR', 'BR', 'IN']
+    return json.dumps({'values': [
+        ['code'] + codes, ['name'] + ['Place ' + code for code in codes],
+        *([str(name)] + [str(name * 10 + i * 7) for i in range(len(codes))] for name in range(2, 9))]})
+
+
+CONNECTOR = """window.HighchartsConnectors = {Morningstar: {TimeSeriesConnector: class {
+  constructor(options) { this.options = options; }
+  async load() { return this; }
+  getTable() {
+    const rows = [...Array(600).keys()], columns = {Date: rows.map(i => 1609718400000 + i * 864e5)};
+    const add = (name, extra) => { columns[name] = rows.map(i => 100 + i % 17 + extra); };
+    for (const id of ['0P0000OQN8', '0P0000006A', ...this.options.securities.map(s => s.id)]) {
+      add(id, 0);
+      Object.entries({Open: 1, High: 5, Low: -5, Close: 2, Volume: 900}).forEach(
+        ([name, extra]) => add(id + '_' + name, extra));
+    }
+    return {columns};
+  }
+}}};"""
+
+# These services refuse this script. The demos only need something of the same form.
+MADE_UP = [
+    (r'^https://api\.met\.no/', forecast),
+    (r'^https://sheets\.googleapis\.com/', sheet),
+    (r'/connectors-morningstar\.js$', lambda: CONNECTOR),
+]
+
+
 # Fetching
 
 def run(*command, **kwargs):
@@ -172,6 +217,10 @@ class Files:
         request = route.request
         if request.resource_type in ('stylesheet', 'image', 'font', 'media'):
             return await route.fulfill(body='')
+        for pattern, make in MADE_UP:
+            if re.search(pattern, request.url):
+                return await route.fulfill(
+                    body=make(), headers={'Access-Control-Allow-Origin': '*'})
         path = self.local(request.url)
         if not path or not path.is_file():
             try:
