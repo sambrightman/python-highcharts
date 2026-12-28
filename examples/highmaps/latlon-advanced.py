@@ -8,8 +8,8 @@ from highcharts import Highmap
 from highcharts.highmaps.highmap_helper import json_loader, js_map_loader, geojson_handler, interpolateRGB
 
 H = Highmap(height=550)
-map_url = 'http://code.highcharts.com/mapdata/countries/us/us-all.js'
-data_url = 'http://www.highcharts.com/samples/data/us-capitals.json'
+map_url = 'https://code.highcharts.com/mapdata/countries/us/us-all.js'
+data_url = 'https://www.highcharts.com/samples/data/us-capitals.json'
 geojson = js_map_loader(map_url)
 data = json_loader(data_url)
 
@@ -44,9 +44,9 @@ for item in data:
 
 H.add_map_data(geojson, name='Basemap' ,borderColor='#606060',
             nullColor='rgba(200, 200, 200, 0.2)',
-            showInLegend=False) 
+            showInLegend=False)
 H.add_data_set(geojson_handler(geojson, 'mapline'),
-    'mapline','Separators', showInLegend=False, enableMouseTracking=False)    
+    'mapline','Separators', showInLegend=False, enableMouseTracking=False)
 H.add_data_set(data,'mapbubble','Cities', dataLabels={
                     'enabled': True,
                     'format': '{point.capital}'

@@ -125,7 +125,7 @@ class Formatter(object):
     """ Base Formatter Class """
 
     def __init__(self, format=None):
-        ### Choose either from default functions in FORMATTER_TYPE_MAPPINGS using format_type 
+        ### Choose either from default functions in FORMATTER_TYPE_MAPPINGS using format_type
         ### or wriet a function in format_string
         if format:
             if format in FORMATTER_TYPE_MAPPINGS:
@@ -143,16 +143,16 @@ class Formatter(object):
 
 class ColorObject(object):
     """ color object """
-    
+
     def __init__(self, color = None, **kwargs):
         if not color:
             color = kwargs
-        
+
         if color:
             if isinstance(color, dict):
-                tmp = []            
+                tmp = []
                 for i, item in enumerate(color['stops']):
-                    tmp.append([RawJavaScriptText(x) if isinstance(x, basestring) and any([REGEX_LIST[key].search(x) for key in REGEX_LIST.keys()]) 
+                    tmp.append([RawJavaScriptText(x) if isinstance(x, basestring) and any([REGEX_LIST[key].search(x) for key in REGEX_LIST.keys()])
                                 else x for x in item ])
                 color['stops'] = tmp
                 self.color = color
@@ -200,7 +200,7 @@ class SVGObject(object):
             if isinstance(v, basestring) and any([REGEX_LIST[key].search(v) for key in REGEX_LIST.keys()]):
                 v = RawJavaScriptText(v)
                 self.svg.update({k:v})
-    
+
     def __options__(self):
         return self.svg
 
@@ -230,7 +230,7 @@ class JSfunction(object):
 class RawJavaScriptText:
 
     def __init__(self, jstext):
-        self._jstext = jstext   
+        self._jstext = jstext
     def get_jstext(self):
         return self._jstext
 
@@ -242,7 +242,7 @@ class CommonObject(object):
 
     def __validate_options__(self, k, v, ov):
 
-        if ov == NotImplemented: 
+        if ov == NotImplemented:
             raise OptionTypeError("Option Type Currently Not Supported: %s" % k)
         if isinstance(ov,list):
             if isinstance(v,tuple(ov)): return True
@@ -260,36 +260,36 @@ class CommonObject(object):
         return self.__dict__
 
     def update(self, kwargs):
-        for k, v in kwargs.items(): 
+        for k, v in kwargs.items():
             if k in self.ALLOWED_OPTIONS:
                 if isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), CommonObject):
                     # re-construct input dict with existing options in objects
-                    if self.__getattr__(k):
+                    if k in self.__dict__:
                         if isinstance(v, dict):
                             self.__options__()[k].update(v)
                         else:
                             self.__options__()[k].__options__().update(v)
                     else:
-                        self.__options__().update({k:allowed_args[k][0](**v)}) 
+                        self.__options__().update({k:self.ALLOWED_OPTIONS[k][0](**v)})
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), ArrayObject):
-                    # update array 
+                    # update array
                     if isinstance(v, dict):
                         self.__dict__[k].append(self.ALLOWED_OPTIONS[k][0](**v))
                     elif isinstance(v, list):
                         for item in v:
                             self.__dict__[k].append(self.ALLOWED_OPTIONS[k][0](**item))
                     else:
-                        OptionTypeError("Not An Accepted Input Type: %s" % type(v))        
+                        OptionTypeError("Not An Accepted Input Type: %s" % type(v))
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and \
                     (isinstance(self.ALLOWED_OPTIONS[k][0](), CSSObject) or isinstance(self.ALLOWED_OPTIONS[k][0](), SVGObject)):
-                    if self.__getattr__(k):
+                    if k in self.__dict__:
                         for key, value in v.items():
                             self.__dict__[k].__options__().update({key:value})
                     else:
-                        self.__dict__.update({k:allowed_args[k][0](**v)})
-                    
+                        self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
+
                     v = self.__dict__[k].__options__()
                     # upating object
                     if isinstance(v, dict):
@@ -310,7 +310,7 @@ class CommonObject(object):
                 raise OptionTypeError("Not An Accepted Option Type: %s" % k)
 
     def process_kwargs(self, kwargs):
-        
+
         for k, v in kwargs.items():
             if k in self.ALLOWED_OPTIONS:
                 if self.__validate_options__(k,v,self.ALLOWED_OPTIONS[k]):
@@ -365,7 +365,7 @@ class Events(CommonObject):
     "select": (JSfunction, basestring),
     "unselect": (JSfunction, basestring),
     "update": (JSfunction, basestring),
-    "setExtremes": (JSfunction, basestring)  
+    "setExtremes": (JSfunction, basestring)
     }
 
 class Point(CommonObject):
@@ -378,7 +378,7 @@ class Position(CommonObject):
     "align": basestring,
     "verticalAlign": basestring,
     "x": int,
-    "y": int, 
+    "y": int,
     }
 
 class ContextButton(CommonObject):
@@ -401,10 +401,10 @@ class ContextButton(CommonObject):
     "verticalAlign": basestring,
     "width": int,
     "x": int,
-    "y": int, 
+    "y": int,
     }
 
-class Options3d(CommonObject): 
+class Options3d(CommonObject):
     ALLOWED_OPTIONS = {
     "alpha": [float, int],
     "beta": [float, int],
@@ -415,16 +415,17 @@ class Options3d(CommonObject):
     }
 
 
-class ResetZoomButton(CommonObject): 
+class ResetZoomButton(CommonObject):
     ALLOWED_OPTIONS = {
     "position": (Position, dict),
     "relativeTo": basestring,
     "theme": NotImplemented #ThemeObject
     }
 
-class Labels(CommonObject):   
+class Labels(CommonObject):
     ALLOWED_OPTIONS = {
     "align": basestring,
+    "autoRotation": [bool, list],
     "backgroundColor": (ColorObject, basestring, dict),
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": [float, int],
@@ -442,7 +443,7 @@ class Labels(CommonObject):
     "inside": bool,
     "overflow": basestring,
     "padding": [float, int],
-    "rotation": int, 
+    "rotation": int,
     "shadow": [bool, dict], #shadow object
     "shape": basestring,
     "softConnector": bool,
@@ -458,7 +459,7 @@ class Labels(CommonObject):
     "zIndex": int,
     }
 
-class Title(CommonObject): 
+class Title(CommonObject):
     ALLOWED_OPTIONS = {
     "align": basestring,
     "enabled": bool,
@@ -469,7 +470,7 @@ class Title(CommonObject):
     "text": [basestring, type(None)]
     }
 
-class Navigation(CommonObject): 
+class Navigation(CommonObject):
     ALLOWED_OPTIONS = {
     "activeColor": (ColorObject, basestring, dict),
     "animation": NotImplemented,
@@ -486,14 +487,14 @@ class Handles(CommonObject):
 
 class DateTimeLabelFormats(CommonObject):
     ALLOWED_OPTIONS = {
-    "millisecond": basestring,
-    "second": basestring,
-    "minute": basestring,
-    "hour": basestring,
-    "day": basestring,
-    "week": basestring,
-    "month": basestring,
-    "year": basestring,
+    "millisecond": [basestring, list, dict],
+    "second": [basestring, list, dict],
+    "minute": [basestring, list, dict],
+    "hour": [basestring, list, dict],
+    "day": [basestring, list, dict],
+    "week": [basestring, list, dict],
+    "month": [basestring, list, dict],
+    "year": [basestring, list, dict],
     }
 
 class DataGrouping(CommonObject):
@@ -595,8 +596,8 @@ class ArrayObject(object):
         self.process_kwargs(kwargs)
 
     def __validate_options__(self, k,v,ov):
- 
-        if ov == NotImplemented: 
+
+        if ov == NotImplemented:
             raise OptionTypeError("Option Type Currently Not Supported: %s" % k)
         if isinstance(ov,list):
             if isinstance(v,tuple(ov)): return True
@@ -632,10 +633,10 @@ class ArrayObject(object):
                         else:
                             temp.update({k:self.ALLOWED_OPTIONS[k][0](v)})
                     else:
-                        temp.update({k:v})   
+                        temp.update({k:v})
                 else:
                     raise OptionTypeError("Option Type Mismatch: Expected: %s" % self.ALLOWED_OPTIONS[k])
-            else: 
+            else:
                 raise OptionTypeError("Option: %s Not Allowed For Event Class:" % k)
         self.data.append(temp)
 
@@ -659,7 +660,7 @@ class PlotLines(ArrayObject):
     "events": (Events, dict),
     "id": basestring,
     "label": (Labels, dict),
-    "value": [int, float],
+    "value": [int, float, datetime.datetime],
     "width": int,
     "zIndex": int
     }
@@ -694,6 +695,7 @@ class Buttons(ArrayObject):
     "type": basestring,
     "count": [int, float],
     "text": basestring,
+    "dataGrouping": (DataGrouping, dict)
     }
 
 class Zones(ArrayObject):
@@ -714,7 +716,7 @@ class Levels(ArrayObject):
     "layoutAlgorithm": basestring,
     "layoutStartingDirection": basestring,
     "level": int,
-    }    
+    }
 
 
 IDV_OBJECT_LIST = [JSfunction, Formatter, Halo, Marker, Labels,

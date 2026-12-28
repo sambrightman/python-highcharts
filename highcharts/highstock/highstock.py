@@ -7,11 +7,12 @@ from past.builtins import basestring
 
 from jinja2 import Environment, PackageLoader
 
+import io
 import json, uuid
 import re
 import datetime
 import html
-from collections import Iterable
+from ..cdn import DEFAULT_CDN_URL, header_elements
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, CreditsOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -31,7 +32,14 @@ jinja2_env = Environment(lstrip_blocks=True, trim_blocks=True, loader=pl)
 
 template_content = jinja2_env.get_template(CONTENT_FILENAME)
 template_page = jinja2_env.get_template(PAGE_FILENAME)
-    
+
+
+# Series that Highcharts can calculate from another one, and the scripts they need
+INDICATOR_SCRIPTS = {
+    'sma': ['/indicators/indicators.js'],
+    'stochastic': ['/indicators/indicators.js', '/indicators/stochastic.js'],
+}
+
 
 class Highstock(object):
     """
@@ -51,6 +59,13 @@ class Highstock(object):
         This is the base class for all the charts. The following keywords are
         accepted:
         :keyword: **display_container** - default: ``True``
+                  **cdn_url** - base URL of the Highcharts scripts, such as an exact version
+                            or your own copy of the npm package.
+                            default: the latest release of the supported major version
+                  **offline** - default: ``False``
+                            If True, download all .js and .css file and put them
+                            into the generated .html so it can be viewed offline.
+                            Data loaded by the page still needs a connection.
         """
         # set the model
         self.model = self.__class__.__name__  #: The chart model,
@@ -59,21 +74,23 @@ class Highstock(object):
         # an Instance of Jinja2 template
         self.template_page_highcharts = template_page
         self.template_content_highcharts = template_content
-        
-        # set Javascript src, Highcharts lib needs to make sure it's up to date
+
+        # Base URL of the Highcharts scripts, laid out as in the npm package
+        self.cdn_url = kwargs.get('cdn_url', DEFAULT_CDN_URL).rstrip('/')
+        self.offline = kwargs.get("offline", False)
+
+        # set Javascript src
         self.JSsource = [
                 'https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js',
-                'https://code.highcharts.com/stock/highstock.js',
-                'https://code.highcharts.com/stock/modules/exporting.js',
-                'https://code.highcharts.com/highcharts-more.js',
-                'https://code.highcharts.com/modules/boost.js',  # should always be last
+                self.cdn_url + '/highstock.js',
+                self.cdn_url + '/modules/exporting.js',
+                self.cdn_url + '/modules/accessibility.js',
+                self.cdn_url + '/highcharts-more.js',
+                self.cdn_url + '/modules/boost.js',  # should always be last
             ]
 
         # set CSS src
-        self.CSSsource = [
-                'https://www.highcharts.com/highslide/highslide.css',
-
-            ]
+        self.CSSsource = []
         # set data
         self.data = []
         self.data_temp = []
@@ -85,8 +102,10 @@ class Highstock(object):
 
         # Data from jsonp
         self.jsonp_data_flag = False
-        self.jsonp_data_url_list = [] # DEM 2017/04/25: List of JSON data sources
-        
+        self.jsonp_data_sources = [] # (index in data_temp, url) of each JSONP series
+        self.jsonp_navi_flag = False
+        self.jsonp_navi_url = None
+
         # javascript
         self.jscript_head_flag = False
         self.jscript_head = kwargs.get('jscript_head', None)
@@ -172,9 +191,10 @@ class Highstock(object):
         """add additional js script source(s)"""
         if isinstance(new_src, list):
             for h in new_src:
-                self.JSsource.append(h)
+                self.add_JSsource(h)
         elif isinstance(new_src, basestring):
-            self.JSsource.append(new_src)
+            if new_src not in self.JSsource:
+                self.JSsource.append(new_src)
         else:
             raise OptionTypeError("Option: %s Not Allowed For Series Type: %s" % type(new_src))
 
@@ -198,7 +218,13 @@ class Highstock(object):
             name = "Series %d" % self.data_set_count
         kwargs.update({'name':name})
 
+        for script in INDICATOR_SCRIPTS.get(series_type, []):
+            self.add_JSsource(self.cdn_url + script)
+
         series_data = Series(data, series_type=series_type, **kwargs)
+        if series_type in INDICATOR_SCRIPTS and not data:
+            # Highcharts calculates it from the linkedTo series, unless there is data
+            del series_data.data
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.data_temp.append(series_data)
 
@@ -210,15 +236,13 @@ class Highstock(object):
         """
         if not self.jsonp_data_flag:
             self.jsonp_data_flag = True
-            
+
             if data_name == 'data':
                 data_name = 'json_'+ data_name
-            
+
             self.jsonp_data = data_name
         self.add_data_set(RawJavaScriptText(self.jsonp_data), series_type, name=name, **kwargs)
-        # DEM 2017/04/25: Append new JSON data source to a list instead of
-        #                 replacing whatever already exists
-        self.jsonp_data_url_list.append(json.dumps(data_src))
+        self.jsonp_data_sources.append((len(self.data_temp) - 1, json.dumps(data_src)))
 
 
     def add_navi_series(self, data, series_type="line", **kwargs):
@@ -226,21 +250,26 @@ class Highstock(object):
 
         self.navi_seri_flag = True
         series_data = Series(data, series_type=series_type, **kwargs)
-        series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())           
+        series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.navi_seri_temp = series_data
 
     def add_navi_series_from_jsonp(self, data_src=None, data_name='json_data', series_type="line", **kwargs):
-        """set series for navigator option in highstocks"""
+        """set series for navigator option in highstocks
+        data_src defaults to the source of the first series added by add_data_from_jsonp
+        """
+
+        self.jsonp_navi_flag = True
+        if data_src is not None:
+            self.jsonp_navi_url = json.dumps(data_src)
 
         if not self.jsonp_data_flag:
             self.jsonp_data_flag = True
-            self.jsonp_data_url = json.dumps(data_src) 
-            
+
             if data_name == 'data':
                 data_name = 'json_'+ data_name
-            
+
             self.jsonp_data = data_name
-        
+
         self.add_navi_series(RawJavaScriptText(self.jsonp_data), series_type, **kwargs)
 
 
@@ -261,7 +290,7 @@ class Highstock(object):
             else:
                 self.jscript_end = js_script
         else:
-            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'" 
+            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'"
                                 % js_loc)
 
 
@@ -276,7 +305,7 @@ class Highstock(object):
                 self.options[option_type].update(**each_dict)
         elif option_type == 'colors':
             self.options["colors"].set_colors(option_dict) # option_dict should be a list
-        elif option_type in ["global" , "lang"]: #Highcharts.setOptions: 
+        elif option_type in ["global" , "lang"]: #Highcharts.setOptions:
             self.setOptions[option_type].update_dict(**option_dict)
         else:
             self.options[option_type].update_dict(**option_dict)
@@ -298,16 +327,29 @@ class Highstock(object):
 
         self.buildcontainer()
         self.option = json.dumps(self.options, cls = HighchartsEncoder)
-        self.setoption = json.dumps(self.setOptions, cls = HighchartsEncoder) 
+        self.setoption = json.dumps(self.setOptions, cls = HighchartsEncoder)
         self.data = json.dumps(self.data_temp, cls = HighchartsEncoder)
 
         # DEM 2017/04/25: Make 'data' available as an array
         # ... this permits jinja2 array access to each data definition
         # ... which is useful for looping over multiple data sources
         self.data_list = [json.dumps(x, cls = HighchartsEncoder) for x in self.data_temp]
-        
-        if self.navi_seri_flag:        
+
+        if self.navi_seri_flag:
             self.navi_seri = json.dumps(self.navi_seri_temp, cls = HighchartsEncoder)
+
+        if self.jsonp_navi_flag and not self.jsonp_navi_url:
+            if not self.jsonp_data_sources:
+                raise OptionTypeError("No source for the navigator series: pass data_src or use add_data_from_jsonp")
+            self.jsonp_navi_url = self.jsonp_data_sources[0][1]
+
+        # Series whose data is not there when the chart is created. The chart waits
+        # for the navigator's data, so series from the same source can use it too.
+        self.jsonp_later_sources = [(index, url) for index, url in self.jsonp_data_sources
+                                    if url != self.jsonp_navi_url]
+        later_indexes = [index for index, url in self.jsonp_later_sources]
+        self.inline_data = json.dumps([x for i, x in enumerate(self.data_temp)
+                                       if i not in later_indexes], cls = HighchartsEncoder)
 
         self._htmlcontent = self.template_content_highcharts.render(chart=self).encode('utf-8')
 
@@ -322,18 +364,13 @@ class Highstock(object):
         self.content = self._htmlcontent.decode('utf-8') # need to ensure unicode
         self._htmlcontent = self.template_page_highcharts.render(chart=self)
         return self._htmlcontent
-        
+
 
     def buildhtmlheader(self):
         """generate HTML header content"""
 
-        self.header_css = [
-            '<link href="%s" rel="stylesheet" />' % h for h in self.CSSsource
-        ]
-
-        self.header_js = [
-            '<script type="text/javascript" src="%s"></script>' % h for h in self.JSsource
-        ]
+        self.header_css, self.header_js = header_elements(
+            self.CSSsource, self.JSsource, self.offline)
 
         self.htmlheader = ''
         for css in self.header_css:
@@ -373,7 +410,7 @@ class Highstock(object):
         htmlsrcdoc = re.sub(' +', ' ', htmlsrcdoc)
         width = int(self.options['chart'].__dict__['width']) if self.options['chart'].__dict__.get('width') else 820
         height = int(self.options['chart'].__dict__['height']) if self.options['chart'].__dict__.get('height') else 520
-        
+
         if self.options['chart'].__dict__.get('options3d'):
             if len(htmlsrcdoc) < 99965000 :
                 return '<iframe style="border:0;outline:none;overflow:hidden" src="data:text/html,'+ htmlsrcdoc + '" height=' + str(height) + \
@@ -391,11 +428,11 @@ class Highstock(object):
     def save_file(self, filename = 'StockChart'):
         """ save htmlcontent as .html file """
         filename = filename + '.html'
-        
-        with open(filename, 'w') as f:
+
+        with io.open(filename, 'w', encoding='utf-8') as f:
             #self.buildhtml()
             f.write(self.htmlcontent)
-        
+
         f.closed
 
 class HighchartsEncoder(json.JSONEncoder):
@@ -416,7 +453,7 @@ class HighchartsEncoder(json.JSONEncoder):
             return RawJavaScriptText(obj)
         elif isinstance(obj, BaseOptions) or isinstance(obj, MultiAxis):
             return obj.__jsonable__()
-        elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction): 
+        elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction):
             return obj.__jsonable__()
         elif isinstance(obj, SeriesOptions) or isinstance(obj, Series):
             return obj.__jsonable__()

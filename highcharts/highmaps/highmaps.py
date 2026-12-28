@@ -6,20 +6,21 @@ install_aliases()
 
 from past.builtins import basestring
 
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from jinja2 import Environment, PackageLoader
 
+import io
 import json, uuid
 import re
 import datetime
 import html
-from collections import Iterable
+from ..cdn import DEFAULT_CDN_URL, header_elements
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, ColorAxisOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
     LegendOptions, LoadingOptions, MapNavigationOptions, NavigationOptions, PaneOptions, \
     PlotOptions, SeriesData, SubtitleOptions, TitleOptions, \
-    TooltipOptions, xAxisOptions, yAxisOptions
+    TooltipOptions, xAxisOptions, yAxisOptions, MultiAxis
 
 from .highmap_types import Series, SeriesOptions
 from .common import Formatter, CSSObject, SVGObject, MapObject, JSfunction, RawJavaScriptText, \
@@ -35,7 +36,7 @@ jinja2_env = Environment(lstrip_blocks=True, trim_blocks=True, loader=pl)
 
 template_content = jinja2_env.get_template(CONTENT_FILENAME)
 template_page = jinja2_env.get_template(PAGE_FILENAME)
-    
+
 class Highmap(object):
     """
     Highcharts Base class.
@@ -54,6 +55,13 @@ class Highmap(object):
         This is the base class for all the charts. The following keywords are
         accepted:
         :keyword: **display_container** - default: ``True``
+                  **cdn_url** - base URL of the Highcharts scripts, such as an exact version
+                            or your own copy of the npm package.
+                            default: the latest release of the supported major version
+                  **offline** - default: ``False``
+                            If True, download all .js and .css file and put them
+                            into the generated .html so it can be viewed offline.
+                            Data loaded by the page still needs a connection.
         """
         # Set the model
         self.model = self.__class__.__name__  #: The chart model,
@@ -62,28 +70,29 @@ class Highmap(object):
         # An Instance of Jinja2 template
         self.template_page_highcharts = template_page
         self.template_content_highcharts = template_content
-        
+
         # Set Javascript src
+        # cdn_url is laid out as in the npm package. highmaps.js includes highcharts.js.
+        self.cdn_url = kwargs.get('cdn_url', DEFAULT_CDN_URL).rstrip('/')
+        self.offline = kwargs.get("offline", False)
         self.JSsource = [
                 'https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js',
-                'https://code.highcharts.com/maps/highmaps.js',
-                'https://code.highcharts.com/highcharts.js',
-                'https://code.highcharts.com/maps/modules/map.js',
-                'https://code.highcharts.com/maps/modules/data.js',
-                'https://code.highcharts.com/maps/modules/exporting.js',
-                'https://code.highcharts.com/modules/boost.js',  # should always be last
+                self.cdn_url + '/highmaps.js',
+                self.cdn_url + '/modules/data.js',
+                self.cdn_url + '/modules/exporting.js',
+                self.cdn_url + '/modules/accessibility.js',
+                self.cdn_url + '/modules/boost.js',  # should always be last
             ]
 
         # set CSS src
-        self.CSSsource = [
-                'https://www.highcharts.com/highslide/highslide.css',
-            ]
+        self.CSSsource = []
         # Set data
         self.data = []
         self.data_temp = []
         self.data_is_coordinate = False
         # Data from jsonp
         self.jsonp_data_flag = False
+        self.jsonp_data_sources = [] # (variable name, url) of each JSONP series
 
         # Set drilldown data
         self.drilldown_data = []
@@ -118,7 +127,7 @@ class Highmap(object):
         self.containerheader = u''
         # Loading message
         self.loading = 'Loading....'
-        
+
 
         # Bind Base Classes to self
         self.options = {
@@ -182,9 +191,10 @@ class Highmap(object):
         """add additional js script source(s)"""
         if isinstance(new_src, list):
             for h in new_src:
-                self.JSsource.append(h)
+                self.add_JSsource(h)
         elif isinstance(new_src, basestring):
-            self.JSsource.append(new_src)
+            if new_src not in self.JSsource:
+                self.JSsource.append(new_src)
         else:
             raise OptionTypeError("Option: %s Not Allowed For Series Type: %s" % type(new_src))
 
@@ -202,7 +212,7 @@ class Highmap(object):
 
     def add_data_set(self, data, series_type="map", name=None, is_coordinate = False, **kwargs):
         """set data for series option in highmaps """
-        
+
         self.data_set_count += 1
         if not name:
             name = "Series %d" % self.data_set_count
@@ -220,19 +230,19 @@ class Highmap(object):
             kwargs.update({'mapData': self.map})
 
         series_data = Series(data, series_type=series_type, **kwargs)
-       
+
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.data_temp.append(series_data)
 
 
     def add_drilldown_data_set(self, data, series_type, id, **kwargs):
-        """set data for drilldown option in highmaps 
-        id must be input and corresponding to drilldown arguments in data series 
+        """set data for drilldown option in highmaps
+        id must be input and corresponding to drilldown arguments in data series
         """
         self.drilldown_data_set_count += 1
         if self.drilldown_flag == False:
             self.drilldown_flag = True
-        
+
         kwargs.update({'id':id})
         series_data = Series(data, series_type=series_type, **kwargs)
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
@@ -244,11 +254,18 @@ class Highmap(object):
         the data_src is the https link for data using jsonp
         """
         self.jsonp_data_flag = True
-        self.jsonp_data_url = json.dumps(data_src)
         if data_name == 'data':
             data_name = 'json_'+ data_name
-        self.jsonp_data = data_name
-        self.add_data_set(RawJavaScriptText(data_name), series_type, name=name, **kwargs)
+
+        # Every source needs its own variable, as they are all in scope together
+        used = [name_ for name_, url in self.jsonp_data_sources]
+        unique_name, count = data_name, 1
+        while unique_name in used:
+            count += 1
+            unique_name = '%s_%d' % (data_name, count)
+
+        self.jsonp_data_sources.append((unique_name, json.dumps(data_src)))
+        self.add_data_set(RawJavaScriptText(unique_name), series_type, name=name, **kwargs)
 
 
     def add_JSscript(self, js_script, js_loc):
@@ -268,7 +285,7 @@ class Highmap(object):
             else:
                 self.jscript_end = js_script
         else:
-            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'" 
+            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'"
                                 % js_loc)
 
 
@@ -292,7 +309,7 @@ class Highmap(object):
 
 
     def set_map_source(self, map_src, jsonp_map = False):
-        """set map data 
+        """set map data
         use if the mapData is loaded directly from a https source
         the map_src is the https link for the mapData
         geojson (from jsonp) or .js formates are acceptable
@@ -301,7 +318,7 @@ class Highmap(object):
 
         if not map_src:
             raise OptionTypeError("No map source input, please refer to: https://code.highcharts.com/mapdata/")
-        
+
         if  jsonp_map:
             self.jsonp_map_flag = True
             self.map = 'geojson'
@@ -348,8 +365,9 @@ class Highmap(object):
 
     def _get_jsmap_name(self, url):
         """return 'name' of the map in .js format"""
-        
-        ret = urlopen(url)
+
+        # code.highcharts.com refuses the default urllib user agent
+        ret = urlopen(Request(url, headers={'User-Agent': 'Mozilla/5.0'}))
         return ret.read().decode('utf-8').split('=')[0].replace(" ", "") #return the name of map file, Ex. 'Highcharts.maps["xxx/xxx"]'
 
 
@@ -358,10 +376,10 @@ class Highmap(object):
 
         self.buildcontainer()
         self.option = json.dumps(self.options, cls = HighchartsEncoder)
-        self.setoption = json.dumps(self.setOptions, cls = HighchartsEncoder) 
+        self.setoption = json.dumps(self.setOptions, cls = HighchartsEncoder)
         self.data = json.dumps(self.data_temp, cls = HighchartsEncoder)
-        
-        if self.drilldown_flag: 
+
+        if self.drilldown_flag:
             self.drilldown_data = json.dumps(self.drilldown_data_temp, cls = HighchartsEncoder)
         self._htmlcontent = self.template_content_highcharts.render(chart=self).encode('utf-8')
 
@@ -380,17 +398,12 @@ class Highmap(object):
     def buildhtmlheader(self):
         """generate HTML header content"""
         #Highcharts lib/ needs to make sure it's up to date
-        
+
         if self.drilldown_flag:
-            self.add_JSsource('https://code.highcharts.com/maps/modules/drilldown.js')
+            self.add_JSsource(self.cdn_url + '/modules/drilldown.js')
 
-        self.header_css = [
-            '<link href="%s" rel="stylesheet" />' % h for h in self.CSSsource
-        ]
-
-        self.header_js = [
-            '<script type="text/javascript" src="%s"></script>' % h for h in self.JSsource
-        ]
+        self.header_css, self.header_js = header_elements(
+            self.CSSsource, self.JSsource, self.offline)
 
         self.htmlheader = ''
         for css in self.header_css:
@@ -430,7 +443,7 @@ class Highmap(object):
         htmlsrcdoc = re.sub(' +', ' ', htmlsrcdoc)
         width = int(self.options['chart'].__dict__['width']) if self.options['chart'].__dict__.get('width') else 820
         height = int(self.options['chart'].__dict__['height']) if self.options['chart'].__dict__.get('height') else 520
-        
+
         if self.options['chart'].__dict__.get('options3d'):
             if len(htmlsrcdoc) < 99965000 :
                 return '<iframe style="border:0;outline:none;overflow:hidden" src="data:text/html,'+ htmlsrcdoc + '" height=' + str(height) + \
@@ -439,7 +452,7 @@ class Highmap(object):
                 return '<iframe style="border:0;outline:none;overflow:hidden" srcdoc="'+ htmlsrcdoc + '" height='+ str(height) + ' width=' + str(width) + '></iframe>'
         else:
             return '<iframe style="border:0;outline:none;overflow:hidden" srcdoc="'+ htmlsrcdoc + '" height='+ str(height) + ' width=' + str(width) + '></iframe>'
-    
+
     def __str__(self):
         """return htmlcontent"""
         #self.buildhtml()
@@ -448,11 +461,11 @@ class Highmap(object):
     def save_file(self, filename = 'Map'):
         """ save htmlcontent as .html file """
         filename = filename + '.html'
-        
-        with open(filename, 'w') as f:
+
+        with io.open(filename, 'w', encoding='utf-8') as f:
             #self.buildhtml()
             f.write(self.htmlcontent)
-        
+
         f.closed
 
 class HighchartsEncoder(json.JSONEncoder):
@@ -471,10 +484,10 @@ class HighchartsEncoder(json.JSONEncoder):
                     .format(year=utc[0], month=utc[1]-1, day=utc[2], hours=utc[3],
                             minutes=utc[4], seconds=utc[5], millisec=obj.microsecond/1000))
             return RawJavaScriptText(obj)
-        elif isinstance(obj, BaseOptions):
+        elif isinstance(obj, BaseOptions) or isinstance(obj, MultiAxis):
             return obj.__jsonable__()
         elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction) \
-            or isinstance(obj, MapObject): 
+            or isinstance(obj, MapObject):
             return obj.__jsonable__()
         elif isinstance(obj, SeriesOptions) or isinstance(obj, Series):
             return obj.__jsonable__()

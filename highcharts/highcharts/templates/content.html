@@ -23,29 +23,19 @@
         {% if chart.drilldown_flag %}
             var drilldowndata = {{chart.drilldown_data}};
             option.drilldown.series = drilldowndata;
-        {% endif %} 
+        {% endif %}
+
+            var data = {{chart.inline_data}};
+            option.series = data;
 
             var chart = new Highcharts.Chart(option);
 
-        {# DEM 2017/07/27: Use a list of JSONP data sources
-        {# DEM 2017/07/27: This implementation is limited and could easily be improved! #}
-        {% if chart.jsonp_data_flag %}
-          {% for data_url in chart.jsonp_data_url_list %}
-
+        {% for index, data_url in chart.jsonp_data_sources %}
             $.getJSON({{data_url}}, function ({{chart.jsonp_data}})
             {
-                chart.addSeries({{chart.data_list[loop.index0]}}, false);
+                chart.addSeries({{chart.data_list[index]}});
             });
-
-          {% endfor %}
-        {% else %}
-            var data = {{chart.data}};
-            var dataLen = data.length;
-            for (var ix = 0; ix < dataLen; ix++) {
-                chart.addSeries(data[ix], false);
-            }
-        {% endif %} 
-        chart.redraw();
+        {% endfor %}
 
 
         {% if chart.jscript_end_flag %}
@@ -66,7 +56,7 @@
 
                 $(document).bind({
                     'mousemove.hc touchdrag.hc': function (e) {
-                        
+
                         newBeta = beta + (posX - e.pageX) / sensitivity;
                         chart.options.chart.options3d.beta = newBeta;
 

@@ -40,10 +40,10 @@ options = {
                 [1, '#000022']
             ]
         },
-    } 
+    }
 
 H.set_dict_options(options)
-data_url = 'http://www.highcharts.com/samples/data/jsonp.php?filename=us-population-density.json&callback=?' # set data_src
+data_url = 'https://www.highcharts.com/samples/data/us-population-density.json' # set data_src
 H.add_data_from_jsonp(data_url, 'json_data', 'map', 'Population density', joinBy = ['postal-code', 'code'], # add dataset from data_src using jsonp
      dataLabels = {
                     'enabled': True,
@@ -55,18 +55,18 @@ H.add_data_from_jsonp(data_url, 'json_data', 'map', 'Population density', joinBy
                 }
                 )
 
-H.set_map_source('http://code.highcharts.com/mapdata/countries/us/us-all.js', jsonp_map = False)
+H.set_map_source('https://code.highcharts.com/mapdata/countries/us/us-all.js', jsonp_map = False)
 
 """
 python-highcharts provides add_JSscript method:
 add_JSscript(js_script, js_loc):
-js_script is the javascript string 
+js_script is the javascript string
 js_loc is location of this javascript string, can be either head (at beginning of the script) or
 end (in the end of the script)
 
 The JS string here is a function to convert (state) codes in dateset to Upper case (from lower)
-However, it is not recommended to do it this way. 
-The better practice is to load data into python environment and handle in python. 
+However, it is not recommended to do it this way.
+The better practice is to load data into python environment and handle in python.
 It can be done by writting a python script or using the functions in highmap_helper module
 """
 H.add_JSscript("$.each(json_data, function () {\

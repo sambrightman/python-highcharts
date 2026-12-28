@@ -69,7 +69,7 @@ H.set_options('chart', {
 })
 
 H.set_options('xAxis', {
-    'categories': 
+    'categories':
         ['Alexander', 'Marie', 'Maximilian', 'Sophia', 'Lukas', 'Maria', 'Leon', 'Anna', 'Tim', 'Laura']
 })
 
@@ -98,7 +98,7 @@ H.set_options('legend', {
 })
 
 H.set_options('tooltip', {
-    'formatter': "function () {" + 
+    'formatter': "function () {" +
                 "return '<b>' + this.series.xAxis.categories[this.point.x] + '</b> sold <br><b>' +" +
                     "this.point.value + '</b> items on <br><b>' + this.series.yAxis.categories[this.point.y] + '</b>';" +
             "}"

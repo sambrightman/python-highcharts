@@ -7,12 +7,13 @@ from past.builtins import basestring
 
 from jinja2 import Environment, PackageLoader
 
+import io
 import json, uuid
 import re
 import datetime
 import urllib.request, urllib.error, urllib.parse
 import html
-from collections import Iterable
+from ..cdn import DEFAULT_CDN_URL, header_elements
 from .options import BaseOptions, BoostOptions, ChartOptions, ColorAxisOptions, \
     ColorsOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -32,7 +33,7 @@ jinja2_env = Environment(lstrip_blocks=True, trim_blocks=True, loader=pl)
 
 template_content = jinja2_env.get_template(CONTENT_FILENAME)
 template_page = jinja2_env.get_template(PAGE_FILENAME)
-    
+
 
 class Highchart(object):
     """
@@ -52,9 +53,13 @@ class Highchart(object):
         This is the base class for all the charts. The following keywords are
         accepted:
         :keyword: **display_container** - default: ``True``
-                  **offline - default: ``False``
+                  **cdn_url** - base URL of the Highcharts scripts, such as an exact version
+                            or your own copy of the npm package.
+                            default: the latest release of the supported major version
+                  **offline** - default: ``False``
                             If True, download all .js and .css file and put them
                             into the generated .html so it can be viewed offline.
+                            Data loaded by the page still needs a connection.
         """
         # set the model
         self.model = self.__class__.__name__  #: The chart model,
@@ -65,22 +70,23 @@ class Highchart(object):
         self.template_content_highcharts = template_content
 
 
-        # set Javascript src, Highcharts lib needs to make sure it's up to date
+        # Base URL of the Highcharts scripts, laid out as in the npm package
+        self.cdn_url = kwargs.get('cdn_url', DEFAULT_CDN_URL).rstrip('/')
+
+        # set Javascript src
         self.JSsource = [
                 'https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js',
-                'https://code.highcharts.com/highcharts.js',
-                'https://code.highcharts.com/highcharts-more.js',
-                'https://code.highcharts.com/modules/heatmap.js',
-                'https://code.highcharts.com/modules/wordcloud.js',
-                'https://code.highcharts.com/modules/exporting.js',
-                'https://code.highcharts.com/modules/boost.js',  # should always be last
+                self.cdn_url + '/highcharts.js',
+                self.cdn_url + '/highcharts-more.js',
+                self.cdn_url + '/modules/heatmap.js',
+                self.cdn_url + '/modules/wordcloud.js',
+                self.cdn_url + '/modules/exporting.js',
+                self.cdn_url + '/modules/accessibility.js',
+                self.cdn_url + '/modules/boost.js',  # should always be last
             ]
 
         # set CSS src
-        self.CSSsource = [
-                'https://www.highcharts.com/highslide/highslide.css',
-
-            ]
+        self.CSSsource = []
 
         self.offline = kwargs.get("offline", False)
 
@@ -89,7 +95,7 @@ class Highchart(object):
         self.data_temp = []
         # Data from jsonp
         self.jsonp_data_flag = False
-        self.jsonp_data_url_list = [] # DEM 2017/07/27: List of JSON data sources
+        self.jsonp_data_sources = [] # (index in data_temp, url) of each JSONP series
 
         # set drilldown data
         self.drilldown_data = []
@@ -139,7 +145,7 @@ class Highchart(object):
             "title": TitleOptions(),
             "tooltip": TooltipOptions(),
             "xAxis": xAxisOptions(),
-            "yAxis": yAxisOptions(),   
+            "yAxis": yAxisOptions(),
         }
 
         self.setOptions = {
@@ -180,9 +186,10 @@ class Highchart(object):
         """add additional js script source(s)"""
         if isinstance(new_src, list):
             for h in new_src:
-                self.JSsource.append(h)
+                self.add_JSsource(h)
         elif isinstance(new_src, basestring):
-            self.JSsource.append(new_src)
+            if new_src not in self.JSsource:
+                self.JSsource.append(new_src)
         else:
             raise OptionTypeError("Option: %s Not Allowed For Series Type: %s" % type(new_src))
 
@@ -210,10 +217,10 @@ class Highchart(object):
         kwargs.update({'name':name})
 
         if series_type == 'treemap':
-            self.add_JSsource('http://code.highcharts.com/modules/treemap.js')
+            self.add_JSsource(self.cdn_url + '/modules/treemap.js')
 
         series_data = Series(data, series_type=series_type, **kwargs)
-       
+
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.data_temp.append(series_data)
 
@@ -244,10 +251,8 @@ class Highchart(object):
                 data_name = 'json_'+ data_name
 
             self.jsonp_data = data_name
-        self.add_data_set(RawJavaScriptText(data_name), series_type, name=name, **kwargs)
-        # DEM 2017/07/27: Append new JSON data source to a list instead of
-        #                 replacing whatever already exists
-        self.jsonp_data_url_list.append(json.dumps(data_src))
+        self.add_data_set(RawJavaScriptText(self.jsonp_data), series_type, name=name, **kwargs)
+        self.jsonp_data_sources.append((len(self.data_temp) - 1, json.dumps(data_src)))
 
 
     def add_JSscript(self, js_script, js_loc):
@@ -267,7 +272,7 @@ class Highchart(object):
             else:
                 self.jscript_end = js_script
         else:
-            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'" 
+            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'"
                                 % js_loc)
 
 
@@ -285,7 +290,7 @@ class Highchart(object):
         elif option_type == 'zAxis':
             self.options.update({'zAxis': zAxisOptions()})
             self.options[option_type].update_dict(**option_dict)
-        elif option_type in ["global" , "lang"]: #Highcharts.setOptions: 
+        elif option_type in ["global" , "lang"]: #Highcharts.setOptions:
             self.setOptions[option_type].update_dict(**option_dict)
         elif option_type == 'colorAxis':
             self.options.update({'colorAxis': ColorAxisOptions()})
@@ -295,7 +300,7 @@ class Highchart(object):
 
         if option_type == 'chart' and 'options3d' in option_dict:
             # Add 3d.js into Javascript source header
-            self.add_JSsource("http://code.highcharts.com/highcharts-3d.js")
+            self.add_JSsource(self.cdn_url + '/highcharts-3d.js')
 
 
     def set_dict_options(self, options):
@@ -322,7 +327,12 @@ class Highchart(object):
         # ... which is useful for looping over multiple data sources
         self.data_list = [json.dumps(x, cls = HighchartsEncoder) for x in self.data_temp]
 
-        if self.drilldown_flag: 
+        # Series with their data in the page. The others are added as it loads.
+        jsonp_indexes = [index for index, url in self.jsonp_data_sources]
+        self.inline_data = json.dumps([x for i, x in enumerate(self.data_temp)
+                                       if i not in jsonp_indexes], cls = HighchartsEncoder)
+
+        if self.drilldown_flag:
             self.drilldown_data = json.dumps(self.drilldown_data_temp, cls = HighchartsEncoder)
         self._htmlcontent = self.template_content_highcharts.render(chart=self).encode('utf-8')
 
@@ -337,35 +347,18 @@ class Highchart(object):
         self.content = self._htmlcontent.decode('utf-8') # need to ensure unicode
         self._htmlcontent = self.template_page_highcharts.render(chart=self)
         return self._htmlcontent
-        
+
 
     def buildhtmlheader(self):
         """generate HTML header content"""
-        
+
         if self.drilldown_flag:
-            self.add_JSsource('http://code.highcharts.com/modules/drilldown.js')
+            self.add_JSsource(self.cdn_url + '/modules/drilldown.js')
 
 
 
-        if self.offline:
-            opener = urllib.request.build_opener()
-            opener.addheaders = [('User-Agent', 'Mozilla/5.0')]
-
-            self.header_css = [
-                '<style>%s</style>' % opener.open(h).read() for h in self.CSSsource
-            ]
-
-            self.header_js = [
-                '<script type="text/javascript">%s</script>' % opener.open(h).read() for h in self.JSsource
-            ]
-        else:
-            self.header_css = [
-                '<link href="%s" rel="stylesheet" />' % h for h in self.CSSsource
-            ]
-
-            self.header_js = [
-                '<script type="text/javascript" src="%s"></script>' % h for h in self.JSsource
-            ]
+        self.header_css, self.header_js = header_elements(
+            self.CSSsource, self.JSsource, self.offline)
 
         self.htmlheader = ''
         for css in self.header_css:
@@ -405,7 +398,7 @@ class Highchart(object):
         htmlsrcdoc = re.sub(' +', ' ', htmlsrcdoc)
         width = int(self.options['chart'].__dict__['width']) if self.options['chart'].__dict__.get('width') else 820
         height = int(self.options['chart'].__dict__['height']) if self.options['chart'].__dict__.get('height') else 520
-        
+
         if self.options['chart'].__dict__.get('options3d'):
             if len(htmlsrcdoc) < 99965000 :
                 return '<iframe style="border:0;outline:none;overflow:hidden" src="data:text/html,'+ htmlsrcdoc + '" height=' + str(height) + \
@@ -414,7 +407,7 @@ class Highchart(object):
                 return '<iframe style="border:0;outline:none;overflow:hidden" srcdoc="'+ htmlsrcdoc + '" height='+ str(height) + ' width=' + str(width) + '></iframe>'
         else:
             return '<iframe style="border:0;outline:none;overflow:hidden" srcdoc="'+ htmlsrcdoc + '" height='+ str(height) + ' width=' + str(width) + '></iframe>'
-    
+
 
     def __str__(self):
         """return htmlcontent"""
@@ -424,11 +417,11 @@ class Highchart(object):
     def save_file(self, filename = 'Chart'):
         """ save htmlcontent as .html file """
         filename = filename + '.html'
-        
-        with open(filename, 'w') as f:
+
+        with io.open(filename, 'w', encoding='utf-8') as f:
             #self.buildhtml()
             f.write(self.htmlcontent)
-        
+
         f.closed
 
 class HighchartsEncoder(json.JSONEncoder):
@@ -449,7 +442,7 @@ class HighchartsEncoder(json.JSONEncoder):
             return RawJavaScriptText(obj)
         elif isinstance(obj, BaseOptions) or isinstance(obj, MultiAxis):
             return obj.__jsonable__()
-        elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction): 
+        elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction):
             return obj.__jsonable__()
         elif isinstance(obj, SeriesOptions) or isinstance(obj, Series):
             return obj.__jsonable__()

@@ -19,7 +19,7 @@ However, this example requires to do many things in javascript environment:
 
 2. a JS function to change names of each data set using Highcharts.each
 
-3. need to add datasets for maplines. however, the datasets are not defined in python, therefore they need to add 
+3. need to add datasets for maplines. however, the datasets are not defined in python, therefore they need to add
 using "RawJavaScriptText('[lines[0]]')" which unquote the python string '[lines[0]]' in javascript environment
 (from '[lines[0]]' to [lines[0]])
 
@@ -29,7 +29,7 @@ The example us-counties-2.py shows how to do this in pure python environment
 options = {
         'chart': {
             'borderWidth': 1,
-            'marginRight': 50 
+            'marginRight': 50
         },
 
         'title': {
@@ -90,11 +90,11 @@ options = {
                 'enableMouseTracking': False
             }
         },
-    } 
+    }
 
 H.set_dict_options(options)
-data_url = 'http://www.highcharts.com/samples/data/jsonp.php?filename=us-counties-unemployment.json&callback=?'
-H.add_data_from_jsonp(data_url, 'json_data', 'map', 'Unemployment rate', joinBy = ['hc-key', 'code'], 
+data_url = 'https://www.highcharts.com/samples/data/us-counties-unemployment.json'
+H.add_data_from_jsonp(data_url, 'json_data', 'map', 'Unemployment rate', joinBy = ['hc-key', 'code'],
      tooltip = {
                     'valueSuffix': '%'
                 },
@@ -107,11 +107,10 @@ H.add_data_from_jsonp(data_url, 'json_data', 'map', 'Unemployment rate', joinBy 
                 )
 H.add_data_set(RawJavaScriptText('[lines[0]]'), 'mapline', 'State borders', color = 'white')
 H.add_data_set(RawJavaScriptText('[lines[1]]'), 'mapline', 'Separator', color = 'gray')
-H.set_map_source('http://code.highcharts.com/mapdata/countries/us/us-all-all.js', jsonp_map = False)
+H.set_map_source('https://code.highcharts.com/mapdata/countries/us/us-all-all.js', jsonp_map = False)
 H.add_JSscript("var lines = Highcharts.geojson(Highcharts.maps['countries/us/us-all-all'], 'mapline');", 'head')
-H.add_JSscript("Highcharts.each(geojson, function (mapPoint) {\
+H.add_JSscript("geojson.forEach(function (mapPoint) {\
             mapPoint.name = mapPoint.name + ', ' + mapPoint.properties['hc-key'].substr(3, 2);\
         });", 'head')
 
 H.htmlcontent
-

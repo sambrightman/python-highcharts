@@ -19,7 +19,7 @@ H.set_options('legend', {'enabled': False})
 
 
 
-data =  [ # copy dataset from http://www.highcharts.com/samples/data/jsonp.php?filename=usdeur.json&callback=?
+data =  [ # copy dataset from https://www.highcharts.com/samples/data/usdeur.json
     0.8446, 0.8445, 0.8444, 0.8451,    0.8418, 0.8264,    0.8258, 0.8232,    0.8233, 0.8258,
     0.8283, 0.8278, 0.8256, 0.8292,    0.8239, 0.8239,    0.8245, 0.8265,    0.8261, 0.8269,
     0.8273, 0.8244, 0.8244, 0.8172,    0.8139, 0.8146,    0.8164, 0.82,    0.8269, 0.8269,
@@ -132,7 +132,7 @@ data =  [ # copy dataset from http://www.highcharts.com/samples/data/jsonp.php?f
     0.714, 0.7119, 0.7129, 0.7129, 0.7049, 0.7095
 ]
 
-H.add_data_set(data, 'area', 'USD to EUR', pointInterval=24 * 3600 * 1000, 
+H.add_data_set(data, 'area', 'USD to EUR', pointInterval=24 * 3600 * 1000,
 	pointStart=datetime.datetime(2006,1,1))
 H.set_options('plotOptions', {
             'area': {
@@ -140,7 +140,7 @@ H.set_options('plotOptions', {
                     'linearGradient': { 'x1': 0, 'y1': 0, 'x2': 0, 'y2': 1},
                     'stops': [
                         [0, "Highcharts.getOptions().colors[0]"],
-                        [1, "Highcharts.Color(Highcharts.getOptions().colors[0]).setOpacity(0).get('rgba')"]
+                        [1, "Highcharts.color(Highcharts.getOptions().colors[0]).setOpacity(0).get('rgba')"]
                     ]},
                 'marker': {
                     'radius': 2

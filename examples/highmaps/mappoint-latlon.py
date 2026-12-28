@@ -8,7 +8,7 @@ from highcharts import Highmap
 from highcharts.highmaps.highmap_helper import jsonp_loader, js_map_loader, geojson_handler
 
 H = Highmap(height=750)
-map_url = 'http://code.highcharts.com/mapdata/countries/gb/gb-all.js'
+map_url = 'https://code.highcharts.com/mapdata/countries/gb/gb-all.js'
 geojson = js_map_loader(map_url)
 data = [{
                 'name': 'London',
@@ -67,11 +67,11 @@ options = {
             'headerFormat': '',
             'pointFormat': '<b>{point.name}</b><br>Lat: {point.lat}, Lon: {point.lon}'
         },
-        
+
     }
 H.add_map_data(geojson, name = 'Basemap' ,borderColor = '#A0A0A0',
             nullColor = 'rgba(200, 200, 200, 0.3)',
-            showInLegend = False)    
+            showInLegend = False)
 H.add_data_set(data,'mappoint','Cities',color = 'Highcharts.getOptions().colors[1]', is_coordinate = True)
 H.add_data_set(geojson_handler(geojson, 'mapline'),
     'mapline','Separators',color = '#707070', showInLegend = False, enableMouseTracking = False)

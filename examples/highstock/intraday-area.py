@@ -8,7 +8,7 @@ from highcharts.highstock.highstock_helper import json_loader
 from datetime import datetime
 H = Highstock()
 
-data_url = 'http://www.highcharts.com/samples/data/new-intraday.json'
+data_url = 'https://www.highcharts.com/samples/data/new-intraday.json'
 data = json_loader(data_url)
 
 H.add_data_set(data, 'area', 'AAPL', gapSize = 5,
@@ -24,7 +24,7 @@ H.add_data_set(data, 'area', 'AAPL', gapSize = 5,
                     },
                     'stops' : [
                         [0, 'Highcharts.getOptions().colors[0]'],
-                        [1, 'Highcharts.Color(Highcharts.getOptions().colors[0]).setOpacity(0).get("rgba")']
+                        [1, 'Highcharts.color(Highcharts.getOptions().colors[0]).setOpacity(0).get("rgba")']
                     ]
                 },
                 threshold =  None)

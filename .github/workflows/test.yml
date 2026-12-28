@@ -1,0 +1,64 @@
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+  schedule:
+    # Pages load the latest release of a Highcharts major version, so it can
+    # change without a commit here
+    - cron: '23 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - run: pip install -r tests/requirements.txt
+      - run: ruff check
+
+  python:
+    # Newer images have no Python 3.8
+    runs-on: ${{ matrix.python == '3.8' && 'ubuntu-24.04' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.10', '3.12', '3.14', '3.15']
+    steps:
+      - uses: actions/checkout@v7
+      # Old Python versions cannot build the package, so test the wheel
+      - run: pipx run build --wheel
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install dist/*.whl pytest
+      - run: pytest --ignore=tests/browser
+
+  python-27:
+    # setup-python no longer has Python 2.7
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx run build --wheel
+      - run: >
+          docker run --rm -v "$PWD:/repo" -w /repo python:2.7-slim
+          sh -c 'pip install dist/*.whl pytest && pytest --ignore=tests/browser'
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - run: pip install . -r tests/requirements.txt
+      - run: playwright install --with-deps --only-shell chromium
+      - run: pytest -n auto tests/browser

@@ -22,17 +22,17 @@ class BaseOptions(object):
         return self.__dict__
 
     def __validate_options__(self, k, v, ov):
-        if ov == NotImplemented: 
+        if ov == NotImplemented:
             raise OptionTypeError("Option Type Currently Not Supported: %s" % k)
         if isinstance(v,dict) and isinstance(ov,dict):
             keys = v.keys()
-            if len(keys) > 1: 
+            if len(keys) > 1:
                 raise NotImplementedError
             return isinstance(v[keys[0]],ov[keys[0]])
-        return isinstance(v, ov) 
+        return isinstance(v, ov)
 
     def update_dict(self, **kwargs):
-        for k, v in kwargs.items(): 
+        for k, v in kwargs.items():
             if k in self.ALLOWED_OPTIONS:
                 #if isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), SeriesOptions):
                 if k in PlotOptions.ALLOWED_OPTIONS.keys():
@@ -43,8 +43,8 @@ class BaseOptions(object):
                         self.__dict__.update({k:v})
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), CommonObject):
-                    if isinstance(v, dict): 
-                        if self.__getattr__(k): 
+                    if isinstance(v, dict):
+                        if self.__getattr__(k):
                             self.__dict__[k].update(v) #update dict
                         else: # first
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
@@ -59,9 +59,9 @@ class BaseOptions(object):
                             for item in v:
                                 self.__dict__[k].update(item) # update array
                         else:
-                            OptionTypeError("Not An Accepted Input Type: %s, must be list or dictionary" 
-                                            % type(v))          
-                    else: #first 
+                            OptionTypeError("Not An Accepted Input Type: %s, must be list or dictionary"
+                                            % type(v))
+                    else: #first
                         if isinstance(v, dict):
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
                         elif isinstance(v, list):
@@ -77,10 +77,10 @@ class BaseOptions(object):
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and \
                     (isinstance(self.ALLOWED_OPTIONS[k][0](), CSSObject) or isinstance(self.ALLOWED_OPTIONS[k][0](), SVGObject)):
-                    if self.__getattr__(k): 
-                        for key, value in v.items(): # check if v has object input 
+                    if self.__getattr__(k):
+                        for key, value in v.items(): # check if v has object input
                             self.__dict__[k].__options__().update({key:value})
-                        
+
                         v = self.__dict__[k].__options__()
                     # upating object
                     if isinstance(v, dict):
@@ -140,7 +140,7 @@ class ChartOptions(BaseOptions):
         "marginLeft": int,
         "marginRight": int,
         "marginTop": int,
-        "options3d": (Options3d, dict), 
+        "options3d": (Options3d, dict),
         "panning": [bool, dict],
         "panKey": basestring,
         "plotBackgroundColor": (ColorObject, basestring, dict),
@@ -187,7 +187,7 @@ class CreditsOptions(BaseOptions):
     ALLOWED_OPTIONS = {
         "enabled": bool,
         "href": basestring,
-        "position": (Position, dict), 
+        "position": (Position, dict),
         "style": (CSSObject, dict),
         "text": basestring,
     }
@@ -196,7 +196,7 @@ class CreditsOptions(BaseOptions):
 class ExportingOptions(BaseOptions):
     ALLOWED_OPTIONS = {
         "buttons": (ContextButton, dict),
-        "chartOptions": (ChartOptions, dict), 
+        "chartOptions": (ChartOptions, dict),
         "enabled": bool,
         "filename": basestring,
         "formAttributes": NotImplemented,
@@ -332,6 +332,7 @@ class RangeSelectorOptions(BaseOptions):
         "buttonSpacing": [int, float],
         "buttonTheme": (SVGObject, dict),
         "buttons": (Buttons, list),
+        "dropdown": basestring,
         "enabled": bool,
         "floating": bool,
         "inputBoxBorderColor": (ColorObject, basestring, dict),
@@ -374,8 +375,7 @@ class ScrollbarOptions(BaseOptions):
 class SeriesData(BaseOptions):
     """ Another Special Case: Stores Data Series in an array for returning to the chart object """
     def __init__(self):
-        #self.__dict__.update([])
-        self = []
+        pass
 
 
 class SubtitleOptions(BaseOptions):
@@ -441,9 +441,9 @@ class xAxisOptions(BaseOptions):
         "alternateGridColor": (ColorObject, basestring, dict),
         "breaks":(Breaks, list),
         "categories": list,
-        'crosshair': bool,
+        "crosshair": [bool, dict],
         "dateTimeLabelFormats": (DateTimeLabelFormats, dict),
-        "endOnTick": bool, 
+        "endOnTick": bool,
         "events": (Events, dict),
         "gridLineColor": (ColorObject, basestring, dict),
         "gridLineDashStyle": basestring,
@@ -501,6 +501,7 @@ class yAxisOptions(BaseOptions):
         "breaks": (Breaks, list),
         "categories": list,
         "ceiling": (int, float),
+        "crosshair": [bool, dict],
         "dateTimeLabelFormats": (DateTimeLabelFormats, dict),
         "endOnTick": bool,
         "events": (Events, dict),
@@ -564,7 +565,7 @@ class yAxisOptions(BaseOptions):
         # shared code.  This permits logarithmic Y-Axis scale which is
         # frequently useful in stock charts.
         "type": basestring,
-        "units": list    
+        "units": list
     }
 
 
@@ -584,7 +585,7 @@ class NavigatorOptions(BaseOptions):
         "xAxis": (xAxisOptions, dict),
         "yAxis": (yAxisOptions, dict),
     }
-    
+
 
 class MultiAxis(object):
 
@@ -598,7 +599,6 @@ class MultiAxis(object):
 
     def update(self, **kwargs):
         self.axis.append(self.AxisObj(**kwargs))
-        
+
     def __jsonable__(self):
         return self.axis
-

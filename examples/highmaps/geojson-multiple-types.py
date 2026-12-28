@@ -18,11 +18,11 @@ options = {
                 'verticalAlign': 'bottom'
             }
             },
-    } 
+    }
 
 H.set_dict_options(options)
 
-map_url = 'http://www.highcharts.com/samples/data/australia.geo.json'
+map_url = 'https://www.highcharts.com/samples/data/australia.geo.json'
 
 geojson = json_loader(map_url)
 states = geojson_handler(geojson, 'map')
@@ -76,7 +76,7 @@ H.add_data_set(states, 'map', 'States and territories', color = 'Highcharts.getO
                     'enabled': True,
                     'format': '{point.name}',
                     'style': {
-                        'width': '80px' 
+                        'width': '80px'
                     }
                 },
                 tooltip = {

@@ -14,7 +14,7 @@ Due to the update, this chart requires JS function in the beginning and xAxis.ev
 from highcharts import Highstock
 H = Highstock()
 
-data_url = 'http://www.highcharts.com/samples/data/from-sql.php?callback=?'
+data_url = 'https://demo-live-data.highcharts.com/aapl-historical.json'
 H.add_data_from_jsonp(data_url, 'json_data', 'candlestick', dataGrouping = {'enabled': False})
 
 script = """json_data = [].concat(json_data, [[Date.UTC(2011, 9, 14, 19, 59), null, null, null, null]]);"""
@@ -75,8 +75,8 @@ options = {
         var chart = $('#container').highcharts();
 
         chart.showLoading('Loading data from server...');
-        $.getJSON('http://www.highcharts.com/samples/data/from-sql.php?start=' + Math.round(e.min) +
-                '&end=' + Math.round(e.max) + '&callback=?', function (data) {
+        $.getJSON('https://demo-live-data.highcharts.com/aapl-historical.json?start=' + Math.round(e.min) +
+                '&end=' + Math.round(e.max), function (data) {
 
                 chart.series[0].setData(data);
                 chart.hideLoading();

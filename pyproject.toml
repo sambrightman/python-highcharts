@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "python-highcharts-sambrightman"
+description = "Python Highcharts wrapper (maintained fork of python-highcharts)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Kyper Developers" }]
+maintainers = [{ name = "Sam Brightman" }]
+requires-python = ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*, !=3.5.*, !=3.6.*, !=3.7.*"
+dependencies = [
+    "future>=1.0.0",
+    "Jinja2",
+]
+keywords = ["python", "ipython", "highcharts", "chart", "visualization", "graph", "javascript", "html"]
+classifiers = [
+    "Framework :: IPython",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 2.7",
+    "Programming Language :: Python :: 3",
+]
+dynamic = ["version"]
+
+[project.urls]
+Repository = "https://github.com/sambrightman/python-highcharts"
+Changelog = "https://github.com/sambrightman/python-highcharts/blob/master/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "highcharts.version.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["highcharts*"]
+
+[tool.setuptools.package-data]
+"*" = ["templates/*.html"]
+
+# One wheel for Python 2 and 3
+[tool.distutils.bdist_wheel]
+universal = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# Only rules that find mistakes. Reformatting the code or sorting its imports would
+# make it hard to port changes from upstream and its other forks.
+[tool.ruff]
+# The lowest that ruff supports. The code must also run on Python 2.7.
+target-version = "py37"
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["B", "E722", "E9", "F", "W605"]
+ignore = [
+    "B007", # unused loop variables are harmless
+    "B018", # the examples end with H.htmlcontent, to show the chart in a notebook
+    "B904", # "raise ... from" does not exist in Python 2
+    "F401", # so are unused imports, and other code may rely on them
+]

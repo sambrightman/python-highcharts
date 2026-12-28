@@ -5,6 +5,12 @@
 
 {% block body_head %}
 
+        {# The navigator needs its data when the chart is created #}
+        {% if chart.jsonp_navi_flag %}
+            $.getJSON({{chart.jsonp_navi_url}}, function ({{chart.jsonp_data}})
+            {
+        {% endif %}
+
         {% if chart.jscript_head_flag %}
             {{chart.jscript_head}}
         {% endif %}
@@ -21,30 +27,17 @@
             option.navigator.series = navi_data;
         {% endif %}
 
+            var data = {{chart.inline_data}};
+            option.series = data;
+
             var chart = new Highcharts.StockChart(option);
 
-
-        {# DEM 2017/04/25: Use a list of JSONP data sources
-        {# DEM 2017/07/27: This implementation is limited and could easily be improved! #}
-        {% if chart.jsonp_data_flag %}
-          {% for data_url in chart.jsonp_data_url_list %}
-
+        {% for index, data_url in chart.jsonp_later_sources %}
             $.getJSON({{data_url}}, function ({{chart.jsonp_data}})
             {
-                chart.addSeries({{chart.data_list[loop.index0]}}, false);
+                chart.addSeries({{chart.data_list[index]}});
             });
-
-          {% endfor %}
-        {% else %}
-
-            var data = {{chart.data}};
-            var dataLen = data.length;
-            for (var ix = 0; ix < dataLen; ix++) {
-                chart.addSeries(data[ix], false);
-            }
-
-        {% endif %} 
-        chart.redraw();
+        {% endfor %}
 
 {% endblock body_content %}
 
@@ -52,6 +45,10 @@
 
         {% if chart.jscript_end_flag %}
             {{chart.jscript_end}}
+        {% endif %}
+
+        {% if chart.jsonp_navi_flag %}
+            });
         {% endif %}
 
 {% endblock body_end %}
