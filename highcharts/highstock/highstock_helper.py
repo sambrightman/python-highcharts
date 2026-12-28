@@ -22,7 +22,7 @@ def json_loader(url):
     req = urllib.request.Request(url, headers=hdr)
     page = urlopen(req)
     result = page.read().decode("utf-8")
-    return json.loads(result, encoding='utf8', cls=JSONPDecoder)
+    return json.loads(result, cls=JSONPDecoder)
 
 def jsonp_loader(url, prefix_regex=r'^(.*\()', suffix_regex=r'(\);)$', sub_d=None, sub_by=''):
     """jsonp_loader is to request (JSON) data from a server in a different domain (JSONP) 
@@ -47,7 +47,7 @@ def jsonp_loader(url, prefix_regex=r'^(.*\()', suffix_regex=r'(\);)$', sub_d=Non
     suffix = re.search(suffix_regex, result).group()
     if result.startswith(prefix) and result.endswith(suffix):
         result = result[len(prefix):-len(suffix)]
-    return json.loads(result, encoding='utf8', cls=JSONPDecoder)
+    return json.loads(result, cls=JSONPDecoder)
 
 def interpolateRGB(lowRGB, highRGB, fraction):
     color = []

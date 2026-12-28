@@ -6,14 +6,13 @@ install_aliases()
 
 from past.builtins import basestring
 
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from jinja2 import Environment, PackageLoader
 
 import json, uuid
 import re
 import datetime
 import html
-from collections import Iterable
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, ColorAxisOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -349,7 +348,8 @@ class Highmap(object):
     def _get_jsmap_name(self, url):
         """return 'name' of the map in .js format"""
         
-        ret = urlopen(url)
+        # code.highcharts.com refuses the default urllib user agent
+        ret = urlopen(Request(url, headers={'User-Agent': 'Mozilla/5.0'}))
         return ret.read().decode('utf-8').split('=')[0].replace(" ", "") #return the name of map file, Ex. 'Highcharts.maps["xxx/xxx"]'
 
 

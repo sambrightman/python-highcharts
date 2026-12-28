@@ -21,7 +21,7 @@ def json_loader(url):
     req = urllib.request.Request(url, headers=hdr)
     page = urlopen(req)
     result = page.read().decode("utf-8")
-    return json.loads(result, encoding='utf8', cls=JSONPDecoder)
+    return json.loads(result, cls=JSONPDecoder)
 
 def jsonp_loader(url, prefix_regex=r'^(.*\()', suffix_regex=r'(\);)$', sub_d=None, sub_by=''):
     """Request (JSON) data from a server in a different domain (JSONP) 
@@ -46,7 +46,7 @@ def jsonp_loader(url, prefix_regex=r'^(.*\()', suffix_regex=r'(\);)$', sub_d=Non
     suffix = re.search(suffix_regex, result).group()
     if result.startswith(prefix) and result.endswith(suffix):
         result = result[len(prefix):-len(suffix)]
-    return json.loads(result, encoding='utf8', cls=JSONPDecoder)
+    return json.loads(result, cls=JSONPDecoder)
 
 def js_map_loader(url):
     """Load map data from a .js source. It is designed for using highcharts' map collection:
@@ -57,9 +57,10 @@ def js_map_loader(url):
     req = urllib.request.Request(url, headers=hdr)
     page = urlopen(req)
     result = page.read().decode('utf-8')
-    result = result[len(re.search(r'^.* = ', result).group()):]
+    # The file is a script: 'Highcharts.maps["xxx/xxx"] = {...};'
+    result = result.split('=', 1)[1].lstrip()
 
-    return json.loads(result)
+    return json.JSONDecoder().raw_decode(result)[0]
 
 def geojson_handler(geojson, hType='map'):
     """Restructure a GeoJSON object in preparation to be added directly by add_map_data or add_data_set methods. 
@@ -236,7 +237,7 @@ class JSONPDecoder(json.JSONDecoder):
         args=json_m.group(0).split(',')
         
         try:
-            args=map(int, args)
+            args=[int(arg) for arg in args]
         except ValueError:
             raise ValueError('Invalid arguments: %s'%json)
 
