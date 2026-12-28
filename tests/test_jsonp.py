@@ -19,7 +19,7 @@ except (OSError, subprocess.CalledProcessError):
 
 # Series passed to addSeries count as drawn once a redraw follows them.
 STUB = r"""
-var pending = [], drawn = [], callbacks = [], navigator_ = null;
+var pending = [], drawn = [], callbacks = [], requests = [], navigator_ = null;
 var chart = {
   addSeries: function (s, redraw) { pending.push(s); if (redraw !== false) chart.redraw(); },
   redraw: function () { drawn = drawn.concat(pending); pending = []; }
@@ -31,13 +31,13 @@ function Chart(option) {
 }
 var Highcharts = {setOptions: function () {}, StockChart: Chart, Chart: Chart, Map: Chart};
 function $(f) { if (typeof f === 'function') { f(); } return {ready: function (g) { g(); }}; }
-$.getJSON = function (url, cb) { callbacks.push([url, cb]); };
+$.getJSON = function (url, cb) { requests.push(url); callbacks.push([url, cb]); };
 var document = {};
 """
 FINISH = r"""
 // Responses may start further requests
 while (callbacks.length) { var c = callbacks.shift(); c[1]([[0, c[0]]]); }
-console.log(JSON.stringify({drawn: drawn, pending: pending, navigator: navigator_}));
+console.log(JSON.stringify({drawn: drawn, pending: pending, requests: requests, navigator: navigator_}));
 """
 
 
@@ -144,6 +144,17 @@ def test_navigator_uses_first_source(stock):
     result = run(stock)
     assert result['navigator']['data'] == [[0, 'a']]
     assert loaded(result) == {'A': [[0, 'a']], 'B': [[0, 'b']]}
+
+
+def test_scripts_can_use_the_navigator_data(stock):
+    """The main series shares the navigator's data, and loads it only once."""
+    stock.add_data_from_jsonp('a', name='A')
+    stock.add_navi_series_from_jsonp()
+    stock.add_JSscript('json_data.push([1, null]);', 'head')
+    result = run(stock)
+    assert result['requests'] == ['a']
+    assert result['navigator']['data'] == [[0, 'a'], [1, None]]
+    assert loaded(result) == {'A': [[0, 'a'], [1, None]]}
 
 
 def test_navigator_with_its_own_source(stock):

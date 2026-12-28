@@ -310,11 +310,6 @@ class Highstock(object):
         # ... which is useful for looping over multiple data sources
         self.data_list = [json.dumps(x, cls = HighchartsEncoder) for x in self.data_temp]
 
-        # Series with their data in the page. The others are added as it loads.
-        jsonp_indexes = [index for index, url in self.jsonp_data_sources]
-        self.inline_data = json.dumps([x for i, x in enumerate(self.data_temp)
-                                       if i not in jsonp_indexes], cls = HighchartsEncoder)
-        
         if self.navi_seri_flag:        
             self.navi_seri = json.dumps(self.navi_seri_temp, cls = HighchartsEncoder)
 
@@ -322,6 +317,14 @@ class Highstock(object):
             if not self.jsonp_data_sources:
                 raise OptionTypeError("No source for the navigator series: pass data_src or use add_data_from_jsonp")
             self.jsonp_navi_url = self.jsonp_data_sources[0][1]
+
+        # Series whose data is not there when the chart is created. The chart waits
+        # for the navigator's data, so series from the same source can use it too.
+        self.jsonp_later_sources = [(index, url) for index, url in self.jsonp_data_sources
+                                    if url != self.jsonp_navi_url]
+        later_indexes = [index for index, url in self.jsonp_later_sources]
+        self.inline_data = json.dumps([x for i, x in enumerate(self.data_temp)
+                                       if i not in later_indexes], cls = HighchartsEncoder)
 
         self._htmlcontent = self.template_content_highcharts.render(chart=self).encode('utf-8')
 

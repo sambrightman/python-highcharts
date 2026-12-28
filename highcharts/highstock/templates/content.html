@@ -5,6 +5,12 @@
 
 {% block body_head %}
 
+        {# The navigator needs its data when the chart is created #}
+        {% if chart.jsonp_navi_flag %}
+            $.getJSON({{chart.jsonp_navi_url}}, function ({{chart.jsonp_data}})
+            {
+        {% endif %}
+
         {% if chart.jscript_head_flag %}
             {{chart.jscript_head}}
         {% endif %}
@@ -12,12 +18,6 @@
 {% endblock body_head %}
 
 {% block body_content %}
-
-        {# The navigator needs its data when the chart is created #}
-        {% if chart.jsonp_navi_flag %}
-            $.getJSON({{chart.jsonp_navi_url}}, function ({{chart.jsonp_data}})
-            {
-        {% endif %}
 
             Highcharts.setOptions({{chart.setoption}});
             var option = {{chart.option}};
@@ -32,7 +32,7 @@
 
             var chart = new Highcharts.StockChart(option);
 
-        {% for index, data_url in chart.jsonp_data_sources %}
+        {% for index, data_url in chart.jsonp_later_sources %}
             $.getJSON({{data_url}}, function ({{chart.jsonp_data}})
             {
                 chart.addSeries({{chart.data_list[index]}});
