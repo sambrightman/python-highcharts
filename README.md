@@ -1,10 +1,20 @@
-# python-highcharts [![CircleCI](https://circleci.com/gh/sambrightman/python-highcharts.svg?style=svg)](https://circleci.com/gh/sambrightman/python-highcharts)
+# python-highcharts [![Test](https://github.com/sambrightman/python-highcharts/actions/workflows/test.yml/badge.svg)](https://github.com/sambrightman/python-highcharts/actions/workflows/test.yml)
+
+This is a maintained fork of [kyper-data/python-highcharts](https://github.com/kyper-data/python-highcharts), which has had no release since 2018. It has:
+
+* fixes for current Python versions and for the current Highcharts version
+* fixes and options from pull requests that were never merged upstream
+* tests that draw every example in a real browser, with each new Highcharts release
+
+See the [changelog](CHANGELOG.md) for details. The package is still imported as `highcharts`, so existing code should keep working.
+
+[highcharts-excentis](https://github.com/Excentis/python-highcharts) is another fork. It needs Python 3, is imported as `highcharts_excentis`, and loads Highcharts 6 by default.
 
 ## License
 
 The python-highcharts wrapper is licensed under the [MIT license](http://opensource.org/licenses/MIT).
 
-However, please be aware that the Highcharts project itself, as well as Highmaps and Highstock, are only free for non-commercial use under the Creative Commons Attribution-NonCommercial license. Commercial use requires the purchase of a separate license. Pop over to [Highcharts](http://shop.highsoft.com/) for more information.
+However, Highcharts itself, including Highmaps and Highstock, is not open source, and commercial use requires a separate license. See [Highcharts licensing](https://www.highcharts.com/license) for the terms.
 
 ## Overview
 
@@ -16,10 +26,29 @@ The original framework was inspired by [python-nvd3](https://github.com/areski/p
 
 ## Installation
 
-python-highcharts supports Python 2.7/3.4+ and is available on PyPI. To install:
+python-highcharts supports Python 2.7 and 3.8+. This fork is not on PyPI yet. To install it from GitHub:
 ```
-pip install python-highcharts
+pip uninstall python-highcharts
+pip install git+https://github.com/sambrightman/python-highcharts
 ```
+
+Uninstall the original first, because both packages contain the same `highcharts` module.
+
+## Highcharts version
+
+Charts load the latest release of Highcharts 13 from [jsDelivr](https://www.jsdelivr.com/package/npm/highcharts), so they get bug and security fixes. A new major version is only used after an update of this package.
+
+To choose a version, or use your own copy of the [npm package](https://www.npmjs.com/package/highcharts), set `cdn_url`:
+```python
+chart = Highchart(cdn_url='https://cdn.jsdelivr.net/npm/highcharts@12')
+```
+
+To put the scripts in the page itself, so that it needs no connection:
+```python
+chart = Highchart(offline=True)
+```
+
+Both work for `Highchart`, `Highstock` and `Highmap`.
 
 ---------------------------------------------------------------------------------------------------------------
 # Highcharts/Highstock
@@ -320,7 +349,7 @@ The default setting is to use the Highchart Javascript map.
 ```python
 
 # set_map_source requires a least one argument: the map data url
-chart.set_map_source('http://code.highcharts.com/mapdata/countries/us/us-all-all.js', jsonp_map = False)
+chart.set_map_source('https://code.highcharts.com/mapdata/countries/us/us-all-all.js', jsonp_map = False)
 ```
 
 However, the better practice is to load map data using function in highmap_helper library 
@@ -329,7 +358,7 @@ and convert it in preparation to be added directly by the add_map or add_data_se
 ```python
 from highmap_helper import jsonp_loader, js_map_loader, geojson_handler
 
-map_url = 'http://code.highcharts.com/mapdata/countries/us/us-all-all.js'
+map_url = 'https://code.highcharts.com/mapdata/countries/us/us-all-all.js'
 
 # Load .js format map data from the source and convert to GeoJSON object
 geojson = js_map_loader(map_url)
@@ -473,7 +502,7 @@ chart.add_data_from_jsonp(data_url, 'json_data', 'map', 'Unemployment rate',
 )
 chart.add_data_set(RawJavaScriptText('[lines[0]]'), 'mapline', 'State borders', color = 'white')
 chart.add_data_set(RawJavaScriptText('[lines[1]]'), 'mapline', 'Separator', color = 'gray')
-chart.set_map_source('http://code.highcharts.com/mapdata/countries/us/us-all-all.js', jsonp_map = False)
+chart.set_map_source('https://code.highcharts.com/mapdata/countries/us/us-all-all.js', jsonp_map = False)
 chart.add_JSscript("var lines = Highcharts.geojson(Highcharts.maps['countries/us/us-all-all'], 'mapline');", 'head')
 chart.add_JSscript("Highcharts.each(geojson, function (mapPoint) {\
     mapPoint.name = mapPoint.name + ', ' + mapPoint.properties['hc-key'].substr(3, 2);\
@@ -557,7 +586,7 @@ chart.set_dict_options(options)
 
 # read data and map directly from url
 data_url = 'https://www.highcharts.com/samples/data/us-counties-unemployment.json'
-map_url = 'http://code.highcharts.com/mapdata/countries/us/us-all-all.js'
+map_url = 'https://code.highcharts.com/mapdata/countries/us/us-all-all.js'
 
 data = json_loader(data_url)
 geojson = js_map_loader(map_url)

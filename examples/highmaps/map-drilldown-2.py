@@ -27,7 +27,7 @@ However, the tradeoff is that user needs to query and handle the whole dataset i
 and put the whole dataset into the .html file, which could make final file very big.
 """
 
-map_url = 'http://code.highcharts.com/mapdata/countries/us/us-all.js'
+map_url = 'https://code.highcharts.com/mapdata/countries/us/us-all.js'
 geojson = js_map_loader(map_url)
 data = geojson_handler(geojson)
 
@@ -104,7 +104,7 @@ H.set_dict_options(options)
 
 for item in data: # add drilldown dataset
     mapkey = item['drilldown']
-    url = 'http://code.highcharts.com/mapdata/countries/us/' + mapkey + '-all.js'
+    url = 'https://code.highcharts.com/mapdata/countries/us/' + mapkey + '-all.js'
     sub_geojson = js_map_loader(url)
     sub_data = geojson_handler(sub_geojson)
     for i, d in enumerate(sub_data):

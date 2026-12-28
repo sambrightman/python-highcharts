@@ -103,7 +103,7 @@ Load data and map data directly from url using jsonp_loader and js_map_loader
     https://code.highcharts.com/mapdata/. Map data from other sources are not guaranteed 
 """
 data_url = 'https://www.highcharts.com/samples/data/us-counties-unemployment.json'
-map_url = 'http://code.highcharts.com/mapdata/countries/us/us-all-all.js'
+map_url = 'https://code.highcharts.com/mapdata/countries/us/us-all-all.js'
 data = json_loader(data_url)
 geojson = js_map_loader(map_url)
 

@@ -55,7 +55,7 @@ H.add_data_from_jsonp(data_url, 'json_data', 'map', 'Population density', joinBy
                 }
                 )
 
-H.set_map_source('http://code.highcharts.com/mapdata/countries/us/us-all.js', jsonp_map = False)
+H.set_map_source('https://code.highcharts.com/mapdata/countries/us/us-all.js', jsonp_map = False)
 
 """
 python-highcharts provides add_JSscript method:
