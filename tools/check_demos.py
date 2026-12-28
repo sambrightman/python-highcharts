@@ -142,6 +142,9 @@ CONNECTOR = """window.HighchartsConnectors = {Morningstar: {TimeSeriesConnector:
   }
 }}};"""
 
+# Without these, the toolbar of the stock tools makes the chart grow all the time
+NEEDED_STYLES = r'/css/(stocktools/gui|annotations/popup)\.css$'
+
 # These services refuse this script. The demos only need something of the same form.
 MADE_UP = [
     (r'^https://api\.met\.no/', forecast),
@@ -215,7 +218,8 @@ class Files:
 
     async def answer(self, route):
         request = route.request
-        if request.resource_type in ('stylesheet', 'image', 'font', 'media'):
+        if request.resource_type in ('stylesheet', 'image', 'font', 'media') and not (
+                re.search(NEEDED_STYLES, request.url)):
             return await route.fulfill(body='')
         for pattern, make in MADE_UP:
             if re.search(pattern, request.url):

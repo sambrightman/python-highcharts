@@ -12,7 +12,7 @@ If only A differs, the scripts are the reason. Then it also draws the Python cha
 demo's scripts, as a user can do with add_JSsource. Some scripts change every chart that has
 them, such as those for themes and series labels, so the package cannot know who wants them.
 Otherwise Python changed the options.
-Time stands still and random numbers are the same in each. The style sheets are left out,
+Time stands still and random numbers are the same in each. Most style sheets are left out,
 and so is the code around the demo's chart, but not the rest of its page, such as tables.
 
 See check_demos.py for what this needs, and about the demos' licence.
@@ -31,6 +31,7 @@ from pathlib import Path
 import check_demos
 from check_demos import CLASSES, HOOK, MAX_ITEMS, VERSION, Files, Report, encode, fetch, is_js, show
 from highcharts import Highmap
+from highcharts.passthrough import GROUP_STYLES
 
 CDN = 'https://code.highcharts.com'  # answered from the npm package
 # Demos that need the code before the chart, for its names or series types
@@ -154,15 +155,21 @@ def pages(cls, kind, options, html, own_code=''):
     scripts = basic + [url for url in scripts if script_file(url) not in known
                        and script_file(url) not in ('highcharts.js', 'highstock.js', 'highmaps.js')]
 
-    def original(urls):
+    # Some demos import these in a style sheet of their own
+    toolbar = any(script_file(url) == 'modules/stock-tools.js' for url in scripts)
+    styles = [CDN + path for path in GROUP_STYLES['stockTools']] if toolbar else []
+
+    def original(urls, styles=()):
         code = '%s\nHighcharts.%s(%s);' % (own_code, kind, javascript(merge(defaults, options)))
         return '<!DOCTYPE html><html lang="en"><meta charset="utf-8">%s%s%s' % (
-            ''.join('<script src="%s"></script>' % url for url in urls),
+            ''.join(['<link href="%s" rel="stylesheet">' % url for url in styles]
+                    + ['<script src="%s"></script>' % url for url in urls]),
             '<body style="margin:0;padding:0">' + chart.container + rest_of_page(html),
             '<script>%s</script>' % code)
-    a, c = original(scripts), original(chart.JSsource)
+    a, c = original(scripts, styles), original(chart.JSsource, chart.CSSsource)
     known = set(map(script_file, chart.JSsource))
     chart.add_JSsource([url for url in scripts if script_file(url) not in known])
+    chart.add_CSSsource([url for url in styles if url not in chart.CSSsource])
     return a, page, c, python_page(chart, html)
 
 
