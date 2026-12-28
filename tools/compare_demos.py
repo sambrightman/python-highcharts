@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Draw Highcharts' own demos from Python, and compare them with the originals.
+
+check_demos.py checks that each option reaches the page. This checks whole charts. It makes
+each demo's chart in Python and compares the drawing with that of
+
+  A  the demo's options and scripts, without Python. It also has the scripts that every
+     Python chart loads.
+  C  the demo's options with the scripts that Python loads, if it is not the same as A
+
+If only A differs, the scripts are the reason. Otherwise Python changed the options. That
+includes the name "Series 1" and so on, which it gives to series without a name.
+Time stands still and random numbers are the same in each. The style sheets are left out,
+and so is the code around the demo's chart.
+
+See check_demos.py for what this needs, and about the demos' licence.
+"""
+import argparse
+import asyncio
+import collections
+import json
+import os
+import re
+import sys
+import tempfile
+import warnings
+from pathlib import Path
+
+import check_demos
+from check_demos import CLASSES, HOOK, MAX_ITEMS, VERSION, Files, Report, encode, fetch, is_js, show
+from highcharts import Highmap
+
+CDN = 'https://code.highcharts.com'  # answered from the npm package
+MAX_CHARTS = 12  # of each demo. One has 153 small ones.
+START = 1750000000000
+
+SEED = '''(() => {
+  let seed = 1;
+  Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+})();'''
+
+# The drawings, and the options that Highcharts got
+RESULT = r'''() => {
+  const copy = (value, parents) => {
+    if (typeof value === 'function') return 'function';
+    if (value === null || typeof value !== 'object') return value;
+    if (parents.includes(value) || value instanceof Node || parents.length > 12) return null;
+    parents = parents.concat([value]);
+    if (Array.isArray(value)) return value.slice(0, 50).map(v => copy(v, parents) ?? null);
+    return Object.fromEntries(Object.entries(value).filter(e => e[1] !== undefined)
+      .map(([k, v]) => [k, copy(v, parents)]));
+  };
+  const charts = (window.Highcharts?.charts || []).filter(Boolean);
+  return {drawing: charts.map(c => c.container.innerHTML).join('\n'),
+          options: charts.length ? copy(charts[0].userOptions, []) : null};
+}'''
+
+
+def as_function(source):
+    """Write arrow functions and methods as the package's users have to."""
+    source = source.strip()
+    if re.match(r'(async\s+)?function\b', source):
+        return source
+    method = re.match(r'(async\s+)?(?!async\b)[\w$]+\s*(\([^)]*\)\s*\{)', source)
+    if method:
+        return '%sfunction %s' % (method.group(1) or '', source[method.start(2):])
+    return 'function () { return (%s).apply(this, arguments); }' % source
+
+
+def clean(demo, cls, value, path=()):
+    """Leave out the options that check_demos.py ignores, and rewrite the functions."""
+    if is_js(value):
+        return {'$js': as_function(value['$js'])}
+    if isinstance(value, list):
+        return [clean(demo, cls, v, path) for v in value]
+    if isinstance(value, dict):
+        return {k: clean(demo, cls, v, path + (k,)) for k, v in value.items()
+                if not Report().ignore(demo, cls, show(path + (k,)))}
+    return value
+
+
+def javascript(value):
+    if is_js(value):
+        return '(%s)' % value['$js']
+    if isinstance(value, dict):
+        return '{%s}' % ','.join('%s:%s' % (json.dumps(k), javascript(v)) for k, v in value.items())
+    if isinstance(value, list):
+        return '[%s]' % ','.join(map(javascript, value))
+    return json.dumps(value).replace('</', '<\\/')
+
+
+def merge(defaults, options):
+    result = dict(defaults)
+    for key, value in options.items():
+        both = isinstance(value, dict) and isinstance(result.get(key), dict)
+        result[key] = merge(result[key], value) if both else value
+    return result
+
+
+def python_chart(cls, options):
+    """Make the chart as a user of the package would."""
+    options = check_demos.to_python(options)
+    chart = cls(cdn_url=CDN)
+    default = options.get('chart', {}).get('type') or ('map' if cls is Highmap else 'line')
+    series = options.pop('series', [])
+    drilldown = (options.get('drilldown') or {}).pop('series', [])
+    chart.set_dict_options(options)
+    for item in series if isinstance(series, list) else [series]:
+        item = dict(item)
+        chart.add_data_set(item.pop('data', None), item.pop('type', default), **item)
+    for item in drilldown:
+        item = dict(item)
+        chart.add_drilldown_data_set(item.pop('data', None), item.pop('type', default), **item)
+    return chart
+
+
+def with_names(cls, options):
+    """Add the names and types that the package gives to series."""
+    default = options.get('chart', {}).get('type') or ('map' if cls is Highmap else 'line')
+    series = options.get('series')
+    if not isinstance(series, list):
+        return options
+    return dict(options, series=[
+        merge({'name': 'Series %d' % index, 'type': default}, item)
+        for index, item in enumerate(series, 1)])
+
+
+def script_file(url):
+    """The file in the npm package, as some have several URLs."""
+    return re.sub(r'^https://code\.highcharts\.com/((stock|maps)/)?(?!mapdata)', '', url)
+
+
+def pages(cls, kind, options, scripts):
+    """Return the pages A, B and C, and C with the names of the series."""
+    defaults = json.loads(encode(cls(), cls().options))
+    del defaults['series']
+    chart = python_chart(cls, options)
+    chart.options['chart'].update_dict(renderTo='container')
+    page = chart.htmlcontent
+    basic = cls(cdn_url=CDN).JSsource
+    known = set(map(script_file, basic))
+    scripts = basic + [url for url in scripts if script_file(url) not in known
+                       and script_file(url) not in ('highcharts.js', 'highstock.js', 'highmaps.js')]
+
+    def original(urls, options=options):
+        code = 'Highcharts.%s(%s);' % (kind, javascript(merge(defaults, options)))
+        return '<!DOCTYPE html><html lang="en"><meta charset="utf-8">%s%s%s' % (
+            ''.join('<script src="%s"></script>' % url for url in urls),
+            '<body style="margin:0;padding:0">' + chart.container, '<script>%s</script>' % code)
+    return (original(scripts), page, original(chart.JSsource),
+            original(chart.JSsource, with_names(cls, options)))
+
+
+def normal(drawing):
+    """Number the random ids by their order."""
+    ids = {}
+    return re.sub(r'highcharts-[a-z0-9]{5,9}-\d+', lambda match: ids.setdefault(
+        match.group(), 'id-%d' % len(ids)), drawing)
+
+
+async def draw(browser, files, html):
+    page = await browser.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error).splitlines()[0]))
+    page.on('console', lambda message: message.type in ('error', 'warning')
+            and 'Highcharts' in message.text and errors.append(message.text.splitlines()[0]))
+    try:
+        await page.route('**/*', files.answer)
+        await page.route('http://localhost/', lambda route: route.fulfill(
+            content_type='text/html', body=html))
+        await page.add_init_script(SEED)
+        await page.clock.install(time=START / 1000)
+        await page.clock.pause_at(START / 1000 + 60)
+        await page.goto('http://localhost/')
+        for time in (100, 5000):
+            await page.wait_for_load_state('networkidle')
+            try:
+                await page.clock.run_for(time)
+            except Exception as error:  # noqa: B902 (from the demo's own functions)
+                errors.append(str(error).splitlines()[0])
+        result = await page.evaluate(RESULT)
+        return dict(result, drawing=normal(result['drawing']), errors=sorted(set(errors)))
+    finally:
+        await page.close()
+
+
+def differences(a, b, path=()):
+    """Yield the options that are not the same."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        for key in sorted(set(a) | set(b)):
+            yield from differences(a.get(key), b.get(key), path + (key,))
+    elif isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+        for index, pair in enumerate(zip(a, b)):
+            yield from differences(*pair, path + (index,))
+    elif a != b and path[-1:] not in (('_id',), ('_range',)) and not (a in (None, {}) and b in (None, {})):
+        yield '%s: %.60s -> %.60s' % ('.'.join(map(str, path)), json.dumps(a), json.dumps(b))
+
+
+def first_difference(a, b):
+    a, b = (re.sub('(<)', r'\n\1', text).split('\n') for text in (a, b))
+    for one, other in zip(a, b):
+        if one != other:
+            start = max(len(os.path.commonprefix([one, other])) - 30, 0)
+            return '%.40s ... %.90s -> %.90s' % (one, one[start:], other[start:])
+    return '%d -> %d elements' % (len(a), len(b))
+
+
+async def compare(browser, files, demo, chart, scripts):
+    """Return the result and its explanation."""
+    cls = CLASSES[chart['kind']]
+    options = clean(demo, cls, chart['options'])
+    options.get('chart', {}).pop('renderTo', None)
+    if any('series type' in name for name in check_demos.OWN_OPTIONS.get(demo, [])):
+        return 'own series type', []
+    try:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            a, b, c, named = pages(cls, chart['kind'], options, scripts)
+    except Exception as error:  # noqa: B902 (any error is a result)
+        return 'python error', ['%s: %s' % (type(error).__name__, error)]
+    notes = ['warning: %s' % w.message for w in caught]
+    a, b = await asyncio.gather(draw(browser, files, a), draw(browser, files, b))
+    if a['drawing'] and a['drawing'] == b['drawing'] and a['errors'] == b['errors']:
+        return 'same', notes + ['error in both: %s' % e for e in a['errors']]
+    c = await draw(browser, files, c)
+    if not a['drawing'] and not c['drawing']:
+        return 'original not drawn', a['errors']
+    named = await draw(browser, files, named)
+    if b['drawing'] == named['drawing'] != c['drawing'] and b['errors'] == named['errors']:
+        return 'series names differ', notes + ['drawing: ' + first_difference(
+            c['drawing'], b['drawing'])]
+    same = b['drawing'] == c['drawing'] and b['errors'] == c['errors']
+    other = a if same else c
+    notes += ['error: %s' % e for e in b['errors'] if e not in other['errors']]
+    notes += ['only in the original: %s' % e for e in other['errors'] if e not in b['errors']]
+    notes += list(differences(other['options'], b['options']))[:8]
+    if other['drawing'] != b['drawing']:
+        notes.append('drawing: ' + first_difference(other['drawing'], b['drawing']))
+    return 'scripts differ' if same else 'options differ', notes
+
+
+async def compare_all(cache, pattern, recapture):
+    from playwright.async_api import async_playwright
+    saved = cache / 'captured-full.json'
+    if recapture or not saved.exists():
+        check_demos.HOOK = HOOK.replace('value.slice(0, %d)' % MAX_ITEMS, 'value.slice()')
+        assert check_demos.HOOK != HOOK
+        saved.write_text(json.dumps(await check_demos.capture(cache, '')), encoding='utf-8')
+    captured = json.loads(saved.read_text(encoding='utf-8'))
+    repo, package = fetch(cache)
+    files, limit, results = Files(cache, repo, package), asyncio.Semaphore(5), {}
+
+    async def one(demo, index, chart):
+        folder, name = demo.split('/')
+        html = (repo / 'samples' / folder / 'demo' / name / 'demo.html').read_text(encoding='utf-8')
+        scripts = re.findall(r'<script[^>]*\bsrc="([^"]+)"', html)
+        async with limit:
+            try:
+                result = await compare(browser, files, demo, chart, scripts)
+            except Exception as error:  # noqa: B902 (one demo must not stop the rest)
+                result = 'failed', [str(error).splitlines()[0]]
+        results[demo, index] = result
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(channel=os.environ.get('BROWSER_CHANNEL'))
+        await asyncio.gather(*(
+            one(demo, index, chart) for demo, value in captured.items()
+            if re.search(pattern, demo)
+            for index, chart in enumerate(value['charts'][:MAX_CHARTS])))
+        await browser.close()
+    return dict(sorted(results.items()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('pattern', nargs='?', default='', help='only compare demos matching this')
+    parser.add_argument('--capture', action='store_true', help='run the demos again')
+    parser.add_argument('--cache', type=Path, help='where to keep the downloaded files',
+                        default=Path(tempfile.gettempdir()) / 'python-highcharts-demos')
+    args = parser.parse_args()
+    cache = args.cache / VERSION
+    cache.mkdir(parents=True, exist_ok=True)
+
+    results = asyncio.run(compare_all(cache, args.pattern, args.capture))
+    counts = collections.Counter(result for result, notes in results.values())
+    print('%d charts of %d demos: %s' % (len(results), len({demo for demo, i in results}), ', '.join(
+        '%d %s' % (count, result) for result, count in counts.most_common())))
+    for wanted in sorted(counts):
+        print('\n%s' % wanted)
+        for (demo, index), (result, notes) in results.items():
+            if result == wanted and (notes or result != 'same'):
+                print('  %s %d' % (demo, index))
+                for note in notes:
+                    print('      %.260s' % note)
+    sys.exit(1 if set(counts) - {'same', 'own series type'} else 0)
+
+
+if __name__ == '__main__':
+    main()
