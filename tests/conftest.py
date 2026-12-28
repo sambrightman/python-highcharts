@@ -1,10 +1,15 @@
 """Fixtures shared by all tests."""
 import io
+import os
+import sys
 
 import pytest
 from future.standard_library import install_aliases
 install_aliases()
 import urllib.request
+
+# Python 2 keeps relative module paths, which break when run_example changes folder
+sys.path[:] = [os.path.abspath(path) for path in sys.path]
 
 from highcharts import Highchart, Highmap, Highstock
 from local_data import LocalHandler

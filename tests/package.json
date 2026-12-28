@@ -1,0 +1,14 @@
+{
+  "//": [
+    "TEST ONLY. This is not shipped, and does not set the Highcharts version that",
+    "users get: that is the major version in highcharts/cdn.py.",
+    "The browser tests load this exact version from the CDN, so npm is not needed.",
+    "It is listed here so that Dependabot opens a pull request for each release.",
+    "One for a minor version shows whether it breaks our charts. One for a major",
+    "version tells us to plan moving to it."
+  ],
+  "private": true,
+  "dependencies": {
+    "highcharts": "13.1.1"
+  }
+}

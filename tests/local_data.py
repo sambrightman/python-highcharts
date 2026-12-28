@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlparse
 from urllib.response import addinfourl
 
 TIMES = [1500000000000 + day * 86400000 for day in range(60)]
+MINUTES = [1500000000000 + minute * 60000 for minute in range(60)]
 
 
 def feature(kind, coordinates, **properties):
@@ -43,7 +44,9 @@ DATA = [
     ('us-population-density.json', [{'code': 'al', 'value': 94.65}]),
     ('large-dataset.json', {'pointStart': TIMES[0], 'pointInterval': 3600000, 'data': [1, 2, 3]}),
     ('range.json', [[t, 1.5, 9.5] for t in TIMES]),
-    ('from-sql.php', [[t, 10, 12, 9, 11] for t in TIMES]),
+    # lazy-loading.py adds a point in 2011 to the end of this
+    ('from-sql.php', [[t - 10 ** 12, 10, 12, 9, 11] for t in TIMES]),
+    ('new-intraday.json', [[t, 1.5] for t in MINUTES]),
     ('ohlcv.json', [[t, 10, 12, 9, 11, 5000] for t in TIMES]),
     ('ohlc.json', [[t, 10, 12, 9, 11] for t in TIMES]),
     ('.json', [[t, 1.5] for t in TIMES]),
