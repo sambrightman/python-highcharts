@@ -70,7 +70,7 @@ Drilldown map requires an additional JS library from highcharts, which can be ad
 add_JSsource method
 Also, it needs a bootstrap CSS file, which is added using add_CSSsource method
 """
-H.add_JSsource('http://code.highcharts.com/maps/modules/drilldown.js')
+H.add_JSsource(H.cdn_url + '/modules/drilldown.js')
 H.add_CSSsource('http://netdna.bootstrapcdn.com/font-awesome/3.2.1/css/font-awesome.css')
 
 map_url = 'http://code.highcharts.com/mapdata/countries/us/us-all.js'

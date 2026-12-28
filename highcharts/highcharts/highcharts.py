@@ -12,6 +12,7 @@ import re
 import datetime
 import urllib.request, urllib.error, urllib.parse
 import html
+from ..cdn import DEFAULT_CDN_URL
 from .options import BaseOptions, BoostOptions, ChartOptions, ColorAxisOptions, \
     ColorsOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -51,6 +52,9 @@ class Highchart(object):
         This is the base class for all the charts. The following keywords are
         accepted:
         :keyword: **display_container** - default: ``True``
+                  **cdn_url** - base URL of the Highcharts scripts, such as an exact version
+                            or your own copy of the npm package.
+                            default: the latest release of the supported major version
                   **offline - default: ``False``
                             If True, download all .js and .css file and put them
                             into the generated .html so it can be viewed offline.
@@ -64,15 +68,18 @@ class Highchart(object):
         self.template_content_highcharts = template_content
 
 
-        # set Javascript src, Highcharts lib needs to make sure it's up to date
+        # Base URL of the Highcharts scripts, laid out as in the npm package
+        self.cdn_url = kwargs.get('cdn_url', DEFAULT_CDN_URL).rstrip('/')
+
+        # set Javascript src
         self.JSsource = [
                 'https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js',
-                'https://code.highcharts.com/highcharts.js',
-                'https://code.highcharts.com/highcharts-more.js',
-                'https://code.highcharts.com/modules/heatmap.js',
-                'https://code.highcharts.com/modules/wordcloud.js',
-                'https://code.highcharts.com/modules/exporting.js',
-                'https://code.highcharts.com/modules/boost.js',  # should always be last
+                self.cdn_url + '/highcharts.js',
+                self.cdn_url + '/highcharts-more.js',
+                self.cdn_url + '/modules/heatmap.js',
+                self.cdn_url + '/modules/wordcloud.js',
+                self.cdn_url + '/modules/exporting.js',
+                self.cdn_url + '/modules/boost.js',  # should always be last
             ]
 
         # set CSS src
@@ -209,7 +216,7 @@ class Highchart(object):
         kwargs.update({'name':name})
 
         if series_type == 'treemap':
-            self.add_JSsource('http://code.highcharts.com/modules/treemap.js')
+            self.add_JSsource(self.cdn_url + '/modules/treemap.js')
 
         series_data = Series(data, series_type=series_type, **kwargs)
        
@@ -292,7 +299,7 @@ class Highchart(object):
 
         if option_type == 'chart' and 'options3d' in option_dict:
             # Add 3d.js into Javascript source header
-            self.add_JSsource("http://code.highcharts.com/highcharts-3d.js")
+            self.add_JSsource(self.cdn_url + '/highcharts-3d.js')
 
 
     def set_dict_options(self, options):
@@ -345,7 +352,7 @@ class Highchart(object):
         """generate HTML header content"""
         
         if self.drilldown_flag:
-            self.add_JSsource('http://code.highcharts.com/modules/drilldown.js')
+            self.add_JSsource(self.cdn_url + '/modules/drilldown.js')
 
 
 

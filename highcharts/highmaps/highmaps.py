@@ -13,6 +13,7 @@ import json, uuid
 import re
 import datetime
 import html
+from ..cdn import DEFAULT_CDN_URL
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, ColorAxisOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -53,6 +54,9 @@ class Highmap(object):
         This is the base class for all the charts. The following keywords are
         accepted:
         :keyword: **display_container** - default: ``True``
+                  **cdn_url** - base URL of the Highcharts scripts, such as an exact version
+                            or your own copy of the npm package.
+                            default: the latest release of the supported major version
         """
         # Set the model
         self.model = self.__class__.__name__  #: The chart model,
@@ -63,14 +67,14 @@ class Highmap(object):
         self.template_content_highcharts = template_content
         
         # Set Javascript src
+        # cdn_url is laid out as in the npm package. highmaps.js includes highcharts.js.
+        self.cdn_url = kwargs.get('cdn_url', DEFAULT_CDN_URL).rstrip('/')
         self.JSsource = [
                 'https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js',
-                'https://code.highcharts.com/maps/highmaps.js',
-                'https://code.highcharts.com/highcharts.js',
-                'https://code.highcharts.com/maps/modules/map.js',
-                'https://code.highcharts.com/maps/modules/data.js',
-                'https://code.highcharts.com/maps/modules/exporting.js',
-                'https://code.highcharts.com/modules/boost.js',  # should always be last
+                self.cdn_url + '/highmaps.js',
+                self.cdn_url + '/modules/data.js',
+                self.cdn_url + '/modules/exporting.js',
+                self.cdn_url + '/modules/boost.js',  # should always be last
             ]
 
         # set CSS src
@@ -390,7 +394,7 @@ class Highmap(object):
         #Highcharts lib/ needs to make sure it's up to date
         
         if self.drilldown_flag:
-            self.add_JSsource('https://code.highcharts.com/maps/modules/drilldown.js')
+            self.add_JSsource(self.cdn_url + '/modules/drilldown.js')
 
         self.header_css = [
             '<link href="%s" rel="stylesheet" />' % h for h in self.CSSsource

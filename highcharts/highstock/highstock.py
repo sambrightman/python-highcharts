@@ -11,6 +11,7 @@ import json, uuid
 import re
 import datetime
 import html
+from ..cdn import DEFAULT_CDN_URL
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, CreditsOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -50,6 +51,9 @@ class Highstock(object):
         This is the base class for all the charts. The following keywords are
         accepted:
         :keyword: **display_container** - default: ``True``
+                  **cdn_url** - base URL of the Highcharts scripts, such as an exact version
+                            or your own copy of the npm package.
+                            default: the latest release of the supported major version
         """
         # set the model
         self.model = self.__class__.__name__  #: The chart model,
@@ -59,13 +63,16 @@ class Highstock(object):
         self.template_page_highcharts = template_page
         self.template_content_highcharts = template_content
         
-        # set Javascript src, Highcharts lib needs to make sure it's up to date
+        # Base URL of the Highcharts scripts, laid out as in the npm package
+        self.cdn_url = kwargs.get('cdn_url', DEFAULT_CDN_URL).rstrip('/')
+
+        # set Javascript src
         self.JSsource = [
                 'https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js',
-                'https://code.highcharts.com/stock/highstock.js',
-                'https://code.highcharts.com/stock/modules/exporting.js',
-                'https://code.highcharts.com/highcharts-more.js',
-                'https://code.highcharts.com/modules/boost.js',  # should always be last
+                self.cdn_url + '/highstock.js',
+                self.cdn_url + '/modules/exporting.js',
+                self.cdn_url + '/highcharts-more.js',
+                self.cdn_url + '/modules/boost.js',  # should always be last
             ]
 
         # set CSS src
