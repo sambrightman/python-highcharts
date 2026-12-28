@@ -14,6 +14,7 @@ import datetime
 import urllib.request, urllib.error, urllib.parse
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
+from ..passthrough import FREE_GROUPS, set_group
 from .options import BaseOptions, BoostOptions, ChartOptions, ColorAxisOptions, \
     ColorsOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -280,6 +281,8 @@ class Highchart(object):
         """set plot options """
         if force_options:
             self.options[option_type].update(option_dict)
+        elif option_type in FREE_GROUPS:
+            set_group(self, option_type, option_dict, RawJavaScriptText)
         elif option_type in ('xAxis', 'yAxis', 'colorAxis', 'pane') and isinstance(option_dict, list):
             # For multi-Axis
             self.options[option_type] = MultiAxis(option_type)

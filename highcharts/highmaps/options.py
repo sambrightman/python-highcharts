@@ -122,6 +122,10 @@ class BoostOptions(BaseOptions):
 
 class ChartOptions(BaseOptions):
     ALLOWED_OPTIONS = {
+        "plotBorderRadius": [int, float, basestring],
+        "scrollablePlotArea": dict,
+        "styledMode": bool,
+        "zooming": dict,
         "animation": [bool, dict, basestring],
         "backgroundColor": (ColorObject, basestring, dict),
         "borderColor": (ColorObject, basestring, dict),
@@ -427,6 +431,9 @@ class TitleOptions(BaseOptions):
 
 class TooltipOptions(BaseOptions):
     ALLOWED_OPTIONS = {
+        "fixed": bool,
+        "format": basestring,
+        "outside": bool,
         "animation": bool,
         "backgroundColor": (ColorObject, basestring, dict),
         "borderColor": (ColorObject, basestring, dict),
@@ -453,6 +460,8 @@ class TooltipOptions(BaseOptions):
 
 class xAxisOptions(BaseOptions):
     ALLOWED_OPTIONS = {
+        "accessibility": dict,
+        "visible": bool,
         "allowDecimals": bool,
         "alternateGridColor": (ColorObject, basestring, dict),
         "crosshair": [bool, dict],
@@ -501,6 +510,8 @@ class xAxisOptions(BaseOptions):
 
 class yAxisOptions(BaseOptions):
     ALLOWED_OPTIONS = {
+        "accessibility": dict,
+        "visible": bool,
         "allowDecimals": bool,
         "alternateGridColor": (ColorObject, basestring, dict),
         "crosshair": [bool, dict],

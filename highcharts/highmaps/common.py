@@ -357,6 +357,7 @@ class Events(CommonObject):
     """ Class for event listener """
 
     ALLOWED_OPTIONS = {
+    "render": (JSfunction, basestring),
     "addSeries": (JSfunction, basestring),
     "afterPrint": (JSfunction, basestring),
     "beforePrint": (JSfunction, basestring),
@@ -575,6 +576,7 @@ class Hover(CommonObject):
 
 class States(CommonObject):
     ALLOWED_OPTIONS = {
+    "inactive": dict,
     "hover": (Hover, dict),
     "normal": dict, #need animation object
     "select": (Select, dict)

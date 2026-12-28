@@ -15,6 +15,7 @@ import re
 import datetime
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
+from ..passthrough import FREE_GROUPS, set_group
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, ColorAxisOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -338,6 +339,8 @@ class Highmap(object):
 
         if force_options: # not to use unless it is really needed
             self.options[option_type].update(option_dict)
+        elif option_type in FREE_GROUPS + ['mapView']:
+            set_group(self, option_type, option_dict, RawJavaScriptText)
         elif option_type in ('xAxis', 'yAxis', 'colorAxis') and isinstance(option_dict, list):
             self.options[option_type] = MultiAxis(option_type)
             for each_dict in option_dict:
