@@ -33,6 +33,11 @@ def to_js(value, script_class):
     return value
 
 
+def plain(value, script_class):
+    """Like to_js, for a value without a class. Text by itself stays text."""
+    return to_js(value, script_class) if isinstance(value, (dict, list)) else value
+
+
 def merge(old, new):
     for key, value in new.items():
         if isinstance(value, dict) and isinstance(old.get(key), dict):

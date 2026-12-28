@@ -15,6 +15,7 @@ import re
 import datetime
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
+from ..definitions import CALCULATED_TYPES, add_series_scripts
 from ..passthrough import FREE_GROUPS, set_group, warn_unknown
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, ColorAxisOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
@@ -230,7 +231,10 @@ class Highmap(object):
         if self.map and 'mapData' in kwargs.keys():
             kwargs.update({'mapData': self.map})
 
+        add_series_scripts(self, series_type)
         series_data = Series(data, series_type=series_type, **kwargs)
+        if series_type in CALCULATED_TYPES and not data:
+            del series_data.data
 
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.data_temp.append(series_data)
@@ -245,7 +249,10 @@ class Highmap(object):
             self.drilldown_flag = True
 
         kwargs.update({'id':id})
+        add_series_scripts(self, series_type)
         series_data = Series(data, series_type=series_type, **kwargs)
+        if series_type in CALCULATED_TYPES and not data:
+            del series_data.data
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.drilldown_data_temp.append(series_data)
 

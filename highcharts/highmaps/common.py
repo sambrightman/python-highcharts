@@ -4,6 +4,8 @@ Common Functions For Highmaps
 """
 from past.builtins import basestring
 import datetime, re
+from ..definitions import extend_classes
+from ..passthrough import plain
 
 FORMATTER_TYPE_MAPPINGS = {
     "default": "function() { return this.value }",
@@ -117,7 +119,8 @@ function() {
 
 REGEX_LIST = {
     "re_funct" : re.compile(r'.*function\(.*\)\{.*\}', re.I), #for inputs such as function(xxx){xxx}
-    "re_hcharts" : re.compile(r'.*Highcharts.*', re.I), #for inputs such as highcharts.xxxxx
+    # for inputs such as highcharts.xxxxx, but not CSS such as var(--highcharts-color-0)
+    "re_hcharts" : re.compile(r'^(?!\s*(var|color-mix|light-dark)\()[\s\S]*Highcharts', re.I),
 }
 
 
@@ -346,7 +349,7 @@ class CommonObject(object):
                         else:
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](v)})
                     else:
-                        self.__dict__.update({k:v})
+                        self.__dict__.update({k:plain(v, RawJavaScriptText)})
                 else:
                     raise OptionTypeError("Option Type Mismatch: Expected: %s" % (self.ALLOWED_OPTIONS[k],))
             else:
@@ -386,7 +389,7 @@ class Events(CommonObject):
 
 class Point(CommonObject):
     ALLOWED_OPTIONS = {
-    "events": Events
+    "events": (Events, dict)
     }
 
 class Position(CommonObject):
@@ -646,7 +649,7 @@ class ArrayObject(object):
                         else:
                             temp.update({k:self.ALLOWED_OPTIONS[k][0](v)})
                     else:
-                        temp.update({k:v})
+                        temp.update({k:plain(v, RawJavaScriptText)})
                 else:
                     raise OptionTypeError("Option Type Mismatch: Expected: %s" % (self.ALLOWED_OPTIONS[k],))
             else:
@@ -709,3 +712,6 @@ class OptionTypeError(Exception):
 
     def __init__(self,*args):
         self.args = args
+
+
+extend_classes(globals())

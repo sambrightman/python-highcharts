@@ -5,6 +5,41 @@ existing charts or code, such as a new major version of Highcharts. The third go
 fixes and newly supported options. Minor Highcharts releases need no release of this
 package.
 
+## 0.6.0 (unreleased)
+
+### Changed
+
+- Series options that used to be left out of the page now reach Highcharts, so charts
+  that already set them can look different.
+- CSS colors with variables, such as `var(--highcharts-color-0)`, are written as text.
+  They were taken for JavaScript, which broke the page.
+- A series type that is not supported raises an `OptionTypeError` with its name, instead
+  of a `KeyError`.
+
+### Added
+
+- Highchart: the series types `arcdiagram`, `bellcurve`, `bullet`, `columnpyramid`,
+  `contour`, `cylinder`, `dependencywheel`, `dumbbell`, `funnel`, `funnel3d`,
+  `histogram`, `item`, `lollipop`, `networkgraph`, `organization`, `packedbubble`,
+  `pareto`, `pictorial`, `polygon`, `pyramid`, `pyramid3d`, `sankey`, `scatter3d`,
+  `solidgauge`, `streamgraph`, `sunburst`, `tilemap`, `timeline`, `treegraph`,
+  `variablepie`, `variwide`, `vector`, `venn`, `waterfall`, `windbarb` and `xrange`.
+- Highstock: all of Highcharts' indicators, such as `ema`, `macd`, `rsi` and `bb`, and
+  the series types `bubble`, `columnpyramid`, `dumbbell`, `heikinashi`, `hlc`,
+  `hollowcandlestick`, `lollipop`, `pointandfigure`, `renko`, `streamgraph`, `timeline`,
+  `vector`, `windbarb` and `xrange`.
+- Highmap: the series types `contour`, `flowmap`, `geoheatmap`, `pie`, `tiledwebmap`,
+  `tilemap` and `variablepie`.
+- The scripts that a series type needs are loaded automatically.
+- The options in Highcharts 13's own definitions, for series, axes, tooltips, legends,
+  data labels, markers and most other groups.
+- Lists of `dataLabels` and `zones`, and numbers as series names.
+
+### Fixed
+
+- `drillUpButton` in Highchart, `point` events in Highstock and Highmap, and
+  `contextButton` in the exporting buttons raised errors.
+
 ## 0.5.1 (2026-12-28)
 
 ### Changed

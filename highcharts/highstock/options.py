@@ -2,11 +2,12 @@
 from past.builtins import basestring
 
 from .highstock_types import OptionTypeError, Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
-from ..passthrough import warn_unknown
+from ..definitions import extend_classes
+from ..passthrough import plain, warn_unknown
 from .common import Formatter, Events, Position, ContextButton, Options3d, ResetZoomButton, \
     Labels, PlotBands, PlotLines, Title, Items, Navigation, Handles, Background, Breaks, \
     DateTimeLabelFormats, Zones, Levels, Buttons, \
-    JSfunction, ColorObject, CSSObject, SVGObject, CommonObject, ArrayObject
+    JSfunction, RawJavaScriptText, ColorObject, CSSObject, SVGObject, CommonObject, ArrayObject
 
 import json, datetime
 
@@ -38,7 +39,7 @@ class BaseOptions(object):
                 #if isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), SeriesOptions):
                 if v is None:
                     self.__dict__[k] = None
-                elif k in PlotOptions.ALLOWED_OPTIONS.keys():
+                elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and self.ALLOWED_OPTIONS[k][0] is SeriesOptions:
                     warn_unknown(k, v, PLOT_OPTION_ALLOWED_ARGS["common"], PLOT_OPTION_ALLOWED_ARGS[k])
                     if self.__getattr__(k):
                         self.__dict__[k].update(series_type=k, **v)
@@ -69,7 +70,9 @@ class BaseOptions(object):
                         if isinstance(v, dict):
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
                         elif isinstance(v, list):
-                            if len(v) == 1:
+                            if not v:
+                                self.__dict__[k] = []
+                            elif len(v) == 1:
                                 self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v[0])})
                             else:
                                 self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v[0])})
@@ -99,7 +102,7 @@ class BaseOptions(object):
                     else:
                         self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](v)})
                 else:
-                    self.__dict__.update({k:v})
+                    self.__dict__.update({k:plain(v, RawJavaScriptText)})
 
             else:
                 print(self.ALLOWED_OPTIONS)
@@ -108,7 +111,7 @@ class BaseOptions(object):
 
 
     def __getattr__(self, item):
-        if self.__dict__.get(item) is None:
+        if self.__dict__.get(item) in (None, []):
             return None # Attribute Not Set
         else:
             return True
@@ -203,7 +206,7 @@ class CreditsOptions(BaseOptions):
 
 class ExportingOptions(BaseOptions):
     ALLOWED_OPTIONS = {
-        "buttons": (ContextButton, dict),
+        "buttons": dict,
         "chartOptions": (ChartOptions, dict),
         "enabled": bool,
         "filename": basestring,
@@ -617,3 +620,9 @@ class MultiAxis(object):
 
     def __jsonable__(self):
         return self.axis
+
+
+extend_classes(globals())
+for _name in PLOT_OPTION_ALLOWED_ARGS:
+    if _name != 'common':
+        PlotOptions.ALLOWED_OPTIONS[_name] = (SeriesOptions, dict)

@@ -2,10 +2,11 @@
 from past.builtins import basestring
 
 from .highmap_types import OptionTypeError, Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
-from ..passthrough import warn_unknown
+from ..definitions import extend_classes
+from ..passthrough import plain, warn_unknown
 from .common import Formatter, Events, Position, ContextButton, Button, Options3d, ResetZoomButton, \
     DrillUpButton, Labels, DataClasses, Title, Items, Navigation, Background, Breaks, Marker, \
-    DateTimeLabelFormats, JSfunction, ColorObject, CSSObject, SVGObject, CommonObject, ArrayObject
+    DateTimeLabelFormats, JSfunction, RawJavaScriptText, ColorObject, CSSObject, SVGObject, CommonObject, ArrayObject
 
 import json, datetime
 
@@ -67,7 +68,9 @@ class BaseOptions(object):
                         if isinstance(v, dict):
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
                         elif isinstance(v, list):
-                            if len(v) == 1:
+                            if not v:
+                                self.__dict__[k] = []
+                            elif len(v) == 1:
                                 self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v[0])})
                             else:
                                 self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v[0])})
@@ -97,7 +100,7 @@ class BaseOptions(object):
                     else:
                         self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](v)})
                 else:
-                    self.__dict__.update({k:v})
+                    self.__dict__.update({k:plain(v, RawJavaScriptText)})
 
             else:
                 print(self.ALLOWED_OPTIONS)
@@ -106,7 +109,7 @@ class BaseOptions(object):
 
 
     def __getattr__(self, item):
-        if self.__dict__.get(item) is None:
+        if self.__dict__.get(item) in (None, []):
             return None # Attribute Not Set
         else:
             return True
@@ -249,7 +252,7 @@ class DrilldownOptions(BaseOptions): #not implement yet, need work in jinjia
 
 class ExportingOptions(BaseOptions):
     ALLOWED_OPTIONS = {
-        "buttons": (ContextButton, dict),
+        "buttons": dict,
         "chartOptions": (ChartOptions, dict),
         "enabled": bool,
         "filename": basestring,
@@ -577,3 +580,9 @@ class MultiAxis(object):
 
     def __jsonable__(self):
         return self.axis
+
+
+extend_classes(globals())
+for _name in PLOT_OPTION_ALLOWED_ARGS:
+    if _name != 'common':
+        PlotOptions.ALLOWED_OPTIONS[_name] = (SeriesOptions, dict)

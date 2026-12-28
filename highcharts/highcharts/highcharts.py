@@ -14,6 +14,7 @@ import datetime
 import urllib.request, urllib.error, urllib.parse
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
+from ..definitions import CALCULATED_TYPES, add_series_scripts
 from ..passthrough import FREE_GROUPS, set_group
 from .options import BaseOptions, BoostOptions, ChartOptions, ColorAxisOptions, \
     ColorsOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
@@ -217,10 +218,10 @@ class Highchart(object):
             name = "Series %d" % self.data_set_count
         kwargs.update({'name':name})
 
-        if series_type == 'treemap':
-            self.add_JSsource(self.cdn_url + '/modules/treemap.js')
-
+        add_series_scripts(self, series_type)
         series_data = Series(data, series_type=series_type, **kwargs)
+        if series_type in CALCULATED_TYPES and not data:
+            del series_data.data
 
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.data_temp.append(series_data)
@@ -234,7 +235,10 @@ class Highchart(object):
             self.drilldown_flag = True
 
         kwargs.update({'id':id})
+        add_series_scripts(self, series_type)
         series_data = Series(data, series_type=series_type, **kwargs)
+        if series_type in CALCULATED_TYPES and not data:
+            del series_data.data
 
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.drilldown_data_temp.append(series_data)

@@ -13,6 +13,7 @@ import re
 import datetime
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
+from ..definitions import CALCULATED_TYPES, add_series_scripts
 from ..passthrough import FREE_GROUPS, set_group
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, CreditsOptions, ExportingOptions, \
@@ -34,12 +35,6 @@ jinja2_env = Environment(lstrip_blocks=True, trim_blocks=True, loader=pl)
 template_content = jinja2_env.get_template(CONTENT_FILENAME)
 template_page = jinja2_env.get_template(PAGE_FILENAME)
 
-
-# Series that Highcharts can calculate from another one, and the scripts they need
-INDICATOR_SCRIPTS = {
-    'sma': ['/indicators/indicators.js'],
-    'stochastic': ['/indicators/indicators.js', '/indicators/stochastic.js'],
-}
 
 
 class Highstock(object):
@@ -219,12 +214,9 @@ class Highstock(object):
             name = "Series %d" % self.data_set_count
         kwargs.update({'name':name})
 
-        for script in INDICATOR_SCRIPTS.get(series_type, []):
-            self.add_JSsource(self.cdn_url + script)
-
+        add_series_scripts(self, series_type)
         series_data = Series(data, series_type=series_type, **kwargs)
-        if series_type in INDICATOR_SCRIPTS and not data:
-            # Highcharts calculates it from the linkedTo series, unless there is data
+        if series_type in CALCULATED_TYPES and not data:
             del series_data.data
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.data_temp.append(series_data)
@@ -250,7 +242,10 @@ class Highstock(object):
         """set series for navigator option in highstocks"""
 
         self.navi_seri_flag = True
+        add_series_scripts(self, series_type)
         series_data = Series(data, series_type=series_type, **kwargs)
+        if series_type in CALCULATED_TYPES and not data:
+            del series_data.data
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.navi_seri_temp = series_data
 

@@ -4,6 +4,7 @@ import urllib.request
 import pytest
 
 from highcharts import Highchart, Highmap, Highstock
+from series_data import ALL_TYPES, chart_with, type_name
 from test_examples import EXAMPLES, example_name
 
 DATA_URL = 'https://example.com/jsonp?filename=%s&callback=?'
@@ -111,3 +112,11 @@ def test_map_view(draw, cdn_url):
     assert names(draw(chart)) == ['A']
     assert draw.page.evaluate(
         '() => Highcharts.charts.find(Boolean).mapView.projection.options.name') == 'Miller'
+
+
+@pytest.mark.parametrize('cls, kind', ALL_TYPES, ids=type_name)
+def test_series_type(draw, cdn_url, cls, kind):
+    series = [s for s in draw(chart_with(cls, kind)) if s['name'] == 'tested']
+    # Some have names such as linearRegression when they are drawn
+    assert [s['type'].lower() for s in series] == [kind]
+    assert series[0]['points'] or kind == 'tiledwebmap'  # its tiles are not points
