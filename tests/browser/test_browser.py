@@ -1,4 +1,6 @@
 """Draw charts with the real Highcharts."""
+import urllib.request
+
 import pytest
 
 from highcharts import Highchart, Highmap, Highstock
@@ -44,3 +46,12 @@ def test_one_navigator_series(draw, cdn_url, jsonp):
     series = draw(chart)
     assert names(series) == (['A', 'B', 'inline'] if jsonp else ['inline'])
     assert len([s for s in series if s['navigator']]) == 1
+
+
+def test_offline_page(draw, cdn_url, chart_class):
+    """Download the real scripts, then draw the chart without loading anything."""
+    urllib.request.install_opener(urllib.request.build_opener())
+    chart = chart_class(offline=True)
+    chart.add_data_set([[0, 1, 2], [1, 2, 3]], 'heatmap' if chart_class is Highmap else 'line', 'A')
+    assert names(draw(chart)) == ['A']
+    assert ' src=' not in chart.htmlcontent

@@ -9,11 +9,12 @@ from past.builtins import basestring
 from urllib.request import Request, urlopen
 from jinja2 import Environment, PackageLoader
 
+import io
 import json, uuid
 import re
 import datetime
 import html
-from ..cdn import DEFAULT_CDN_URL
+from ..cdn import DEFAULT_CDN_URL, header_elements
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, ColorAxisOptions, CreditsOptions, DrilldownOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -57,6 +58,10 @@ class Highmap(object):
                   **cdn_url** - base URL of the Highcharts scripts, such as an exact version
                             or your own copy of the npm package.
                             default: the latest release of the supported major version
+                  **offline** - default: ``False``
+                            If True, download all .js and .css file and put them
+                            into the generated .html so it can be viewed offline.
+                            Data loaded by the page still needs a connection.
         """
         # Set the model
         self.model = self.__class__.__name__  #: The chart model,
@@ -69,6 +74,7 @@ class Highmap(object):
         # Set Javascript src
         # cdn_url is laid out as in the npm package. highmaps.js includes highcharts.js.
         self.cdn_url = kwargs.get('cdn_url', DEFAULT_CDN_URL).rstrip('/')
+        self.offline = kwargs.get("offline", False)
         self.JSsource = [
                 'https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js',
                 self.cdn_url + '/highmaps.js',
@@ -395,13 +401,8 @@ class Highmap(object):
         if self.drilldown_flag:
             self.add_JSsource(self.cdn_url + '/modules/drilldown.js')
 
-        self.header_css = [
-            '<link href="%s" rel="stylesheet" />' % h for h in self.CSSsource
-        ]
-
-        self.header_js = [
-            '<script type="text/javascript" src="%s"></script>' % h for h in self.JSsource
-        ]
+        self.header_css, self.header_js = header_elements(
+            self.CSSsource, self.JSsource, self.offline)
 
         self.htmlheader = ''
         for css in self.header_css:
@@ -460,7 +461,7 @@ class Highmap(object):
         """ save htmlcontent as .html file """
         filename = filename + '.html'
         
-        with open(filename, 'w') as f:
+        with io.open(filename, 'w', encoding='utf-8') as f:
             #self.buildhtml()
             f.write(self.htmlcontent)
         
