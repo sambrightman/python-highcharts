@@ -286,7 +286,9 @@ class CommonObject(object):
                     self.__dict__[k] = None
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), CommonObject):
                     # re-construct input dict with existing options in objects
-                    if self.__dict__.get(k) is not None:
+                    if not isinstance(v, (dict, CommonObject)):
+                        self.__dict__[k] = v
+                    elif isinstance(self.__dict__.get(k), CommonObject):
                         if isinstance(v, dict):
                             self.__options__()[k].update(v)
                         else:
@@ -346,6 +348,8 @@ class CommonObject(object):
                             isinstance(v, CSSObject) or isinstance(v, SVGObject) or isinstance(v, ColorObject) or \
                             isinstance(v, JSfunction) or isinstance(v, Formatter) or isinstance(v, datetime.datetime):
                             self.__dict__.update({k:v})
+                        elif issubclass(self.ALLOWED_OPTIONS[k][0], CommonObject):
+                            self.__dict__[k] = v # Highcharts decides, such as for halo: 0
                         else:
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](v)})
                     else:
@@ -568,7 +572,7 @@ class Hover(CommonObject):
     "color": (ColorObject, basestring, dict),
     "enabled": bool,
     "fillColor": (ColorObject, basestring, dict),
-    "halo": (Halo, dict),
+    "halo": (Halo, dict, bool, int, float),
     "lineColor": (ColorObject, basestring, dict),
     "lineWidth": int,
     "lineWidthPlus": int,

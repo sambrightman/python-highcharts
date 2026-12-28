@@ -10,8 +10,8 @@ import warnings
 JS_FUNCTION = re.compile(r'\s*(async\s+)?function\b[^(]*\([^)]*\)\s*\{')
 
 # Groups of options that every chart passes to Highcharts as they are
-FREE_GROUPS = ['accessibility', 'annotations', 'caption', 'data', 'dataTable', 'palette',
-               'responsive', 'sonification', 'time']
+FREE_GROUPS = ['accessibility', 'annotations', 'caption', 'data', 'dataTable', 'defs',
+               'palette', 'responsive', 'sonification', 'time']
 
 # The scripts that groups need. Others are part of the scripts that are always loaded.
 GROUP_SCRIPTS = {

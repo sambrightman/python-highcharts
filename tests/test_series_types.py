@@ -105,6 +105,15 @@ def test_empty_series_name(chart_class):
     (Highstock, 'line', {'step': 'center'}),
     (Highchart, 'treegraph', {'marker': {'width': '25%'}}),
     (Highmap, 'flowmap', {'growTowards': True}),
+    (Highchart, 'area', {'depth': 9}),
+    (Highchart, 'pie', {'colorByPoint': False}),
+    (Highchart, 'scatter', {'colorByPoint': True, 'colors': ['red', 'blue']}),
+    (Highchart, 'tilemap', {'colorByPoint': True}),
+    (Highchart, 'treegraph', {'borderRadius': 9}),
+    (Highchart, 'venn', {'colors': ['red', 'blue']}),
+    (Highmap, 'map', {'states': {'select': {'dashStyle': 'Dash'}}}),
+    (Highmap, 'mappoint', {'lineWidth': 2}),
+    (Highstock, 'hlc', {'useOhlcData': True}),
     (Highstock, 'timeline', {'pointStart': '2026-01-01', 'pointIntervalUnit': 'year'}),
 ], ids=type_name)
 def test_options_missing_from_the_definitions(page_options, cls, kind, options):
@@ -118,3 +127,20 @@ def test_drill_events(chart_class, event):
     chart = chart_class()
     chart.set_options('chart', {'events': {event: 'function () {}'}})
     assert '"%s": function () {}' % event in chart.htmlcontent
+
+
+@pytest.mark.parametrize('halo', [0, False, True, 5, None, {'size': 5}], ids=repr)
+def test_halo(chart_class, page_options, halo):
+    """Highcharts takes anything here, and draws a halo if there is a size."""
+    chart = chart_class()
+    for value in (halo, {'opacity': 0.5}, None, halo):
+        chart.set_options('plotOptions', {'series': {'states': {'hover': {'halo': value}}}})
+    assert page_options(chart)['plotOptions']['series']['states']['hover'] == {'halo': halo}
+
+
+def test_chart_wide_options_missing_from_the_definitions(chart_class, page_options):
+    chart = chart_class()
+    chart.set_dict_options({'tooltip': {'nodeFormat': 'a'}, 'chart': {'skipClone': True}})
+    options = page_options(chart)
+    assert options['tooltip'] == {'nodeFormat': 'a'}
+    assert options['chart']['skipClone'] is True

@@ -135,7 +135,7 @@ SERIES_TYPES = {
     'area': (
         'Highcharts Highstock', [],
         'areaspline',
-        'boostBlending boostThreshold step'),
+        'boostBlending boostThreshold depth step'),
     'arearange': (
         'Highcharts Highstock', [],
         'areasplinerange',
@@ -400,6 +400,7 @@ SERIES_TYPES = {
         'legendSymbolColor lineWidth maxPointWidth minPointLength navigatorOptions '
         'negativeColor pointInterval pointIntervalUnit pointPadding pointPlacement '
         'pointRange pointStart pointValKey pointWidth shadow showInNavigator softThreshold '
+        'useOhlcData '
         'zoneAxis zones'),
     'hollowcandlestick': (
         'Highstock', ['/modules/hollowcandlestick.js'],
@@ -481,7 +482,7 @@ SERIES_TYPES = {
         'Highmaps', [],
         None,
         'animationLimit boostBlending boostThreshold cluster colorAxis dashStyle dragDrop '
-        'findNearestPointBy joinBy linecap marker negativeColor'),
+        'findNearestPointBy joinBy lineWidth linecap marker negativeColor'),
     'mfi': (
         'Highstock', ['/indicators/indicators.js', '/indicators/mfi.js'],
         'ad',
@@ -546,8 +547,8 @@ SERIES_TYPES = {
     'pie': (
         'Highcharts Highmaps', [],
         None,
-        'borderColor borderRadius borderWidth center colorAxis colors crisp depth endAngle '
-        'fillColor gapSize gapUnit ignoreHiddenPoint innerSize joinBy legendSymbolColor '
+        'borderColor borderRadius borderWidth center colorAxis colorByPoint colors crisp depth '
+        'endAngle fillColor gapSize gapUnit ignoreHiddenPoint innerSize joinBy legendSymbolColor '
         'linecap minSize shadow size slicedOffset startAngle thickness'),
     'pivotpoints': (
         'Highstock', ['/indicators/indicators.js', '/indicators/pivot-points.js'],
@@ -621,8 +622,8 @@ SERIES_TYPES = {
         'Highcharts Highstock', [],
         None,
         'animationLimit boostBlending boostThreshold cluster colorAxis colorByPoint '
-        'compare compareBase compareStart connectEnds connectNulls crisp cumulative '
-        'cumulativeStart dashStyle dataGrouping dataSorting dragDrop findNearestPointBy '
+        'colors compare compareBase compareStart connectEnds connectNulls crisp '
+        'cumulative cumulativeStart dashStyle dataGrouping dataSorting dragDrop findNearestPointBy '
         'gapSize gapUnit getExtremesFromAll jitter lastPrice lastVisiblePrice lineWidth '
         'linecap marker navigatorOptions negativeColor pointInterval pointIntervalUnit '
         'pointRange pointStart showInNavigator softThreshold stacking step threshold '
@@ -695,8 +696,8 @@ SERIES_TYPES = {
     'tilemap': (
         'Highcharts Highmaps', ['/modules/tilemap.js'],
         None,
-        'borderColor borderRadius borderWidth colorAxis colsize crisp gapSize gapUnit '
-        'interpolation marker negativeColor nullColor pointPadding rowsize tileShape '
+        'borderColor borderRadius borderWidth colorAxis colorByPoint colors colsize crisp '
+        'gapSize gapUnit interpolation marker negativeColor nullColor pointPadding rowsize tileShape '
         'zoneAxis zones'),
     'timeline': (
         'Highcharts Highstock', ['/modules/timeline.js'],
@@ -708,7 +709,7 @@ SERIES_TYPES = {
         'Highcharts', ['/modules/treemap.js', '/modules/treegraph.js'],
         None,
         'allowDrillToNode animationLimit boostBlending boostThreshold borderColor '
-        'borderWidth collapseButton colorByPoint colors crisp cropThreshold fillSpace '
+        'borderRadius borderWidth collapseButton colorByPoint colors crisp cropThreshold fillSpace '
         'findNearestPointBy getExtremesFromAll groupPadding levels link marker '
         'nodeDistance nodeSizeBy nodeWidth pointInterval pointIntervalUnit pointStart '
         'reversed softThreshold stacking step traverseToLeaf traverseUpButton'),
@@ -765,8 +766,8 @@ SERIES_TYPES = {
     'venn': (
         'Highcharts', ['/modules/venn.js'],
         None,
-        'animationLimit borderDashStyle brighten cluster colorAxis colorByPoint crisp '
-        'dashStyle gapSize gapUnit step'),
+        'animationLimit borderDashStyle brighten cluster colorAxis colorByPoint colors '
+        'crisp dashStyle gapSize gapUnit step'),
     'vwap': (
         'Highstock', ['/indicators/indicators.js', '/indicators/vwap.js'],
         'ad',
@@ -874,8 +875,8 @@ CLASS_OPTIONS = {
             'selectionMarkerFill',
         'flag':
             'alignThresholds alignTicks allowMutatingData displayErrors ignoreHiddenSeries '
-            'inverted parallelCoordinates polar reflow showAxes styledMode '
-            'zoomBySingleTouch',
+            'inverted parallelCoordinates polar reflow showAxes skipClone '
+            'styledMode zoomBySingleTouch',
         'flag group':
             'plotShadow seriesGroupShadow shadow',
         'flag number text list group':
@@ -1044,6 +1045,8 @@ CLASS_OPTIONS = {
         'number':
             'borderWidth brightness connectorWidthPlus height heightPlus lineWidth '
             'lineWidthPlus linkOpacity opacity radius radiusPlus width widthPlus',
+        'text':
+            'dashStyle',
     },
     'Labels': {
         'color':
@@ -1291,6 +1294,8 @@ CLASS_OPTIONS = {
         'number':
             'borderWidth height heightPlus lineWidth lineWidthPlus radius radiusPlus width '
             'widthPlus',
+        'text':
+            'dashStyle',
     },
     'States': {
         'group':
@@ -1358,7 +1363,7 @@ CLASS_OPTIONS = {
         'flag text group':
             'animation',
         'function':
-            'formatter nullFormatter pointFormatter positioner',
+            'formatter nodeFormatter nullFormatter pointFormatter positioner',
         'group':
             'dateTimeLabelFormats header position',
         'number':
@@ -1368,7 +1373,7 @@ CLASS_OPTIONS = {
             'style',
         'text':
             'className clusterFormat footerFormat format headerFormat headerShape '
-            'nullFormat pointFormat shape valuePrefix valueSuffix',
+            'linkFormat nodeFormat nullFormat pointFormat shape valuePrefix valueSuffix',
         'text group':
             'xDateFormat',
     },

@@ -35,6 +35,7 @@ package.
 - The options in Highcharts 13's own definitions, for series, axes, tooltips, legends,
   data labels, markers and most other groups.
 - Lists of `dataLabels` and `zones`, and numbers as series names.
+- The option group `defs`.
 
 ### Fixed
 
@@ -42,6 +43,7 @@ package.
   `contextButton` in the exporting buttons raised errors.
 - `False` or an empty string as a title is written to the page, which hides the title. Other
   values that cannot be used there give a warning instead of being ignored silently.
+- Values such as `0` for a `halo` are passed to Highcharts instead of raising an error.
 - An empty series name stays empty, instead of becoming "Series 1".
 
 ## 0.5.1 (2026-12-28)
