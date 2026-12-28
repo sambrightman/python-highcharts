@@ -81,6 +81,13 @@ class TestJsonp(unittest.TestCase):
             chart.add_data_from_jsonp('a', 'json_data', 'line', 'A')
             self.assertEqual(loaded(run(chart)), {'A': [[0, 'a']]})
 
+    def test_different_data_names(self):
+        for cls in self.CHARTS:
+            chart = cls()
+            chart.add_data_from_jsonp('a', data_name='first', name='A')
+            chart.add_data_from_jsonp('b', data_name='second', name='B')
+            self.assertEqual(loaded(run(chart)), {'A': [[0, 'a']], 'B': [[0, 'b']]})
+
     def test_series_are_drawn_after_loading(self):
         for cls in self.CHARTS:
             chart = cls()

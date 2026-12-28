@@ -243,7 +243,7 @@ class Highchart(object):
                 data_name = 'json_'+ data_name
 
             self.jsonp_data = data_name
-        self.add_data_set(RawJavaScriptText(data_name), series_type, name=name, **kwargs)
+        self.add_data_set(RawJavaScriptText(self.jsonp_data), series_type, name=name, **kwargs)
         # DEM 2017/07/27: Append new JSON data source to a list instead of
         #                 replacing whatever already exists
         self.jsonp_data_url_list.append(json.dumps(data_src))
