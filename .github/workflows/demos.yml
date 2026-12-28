@@ -1,5 +1,6 @@
-# Checks that this package supports the options in Highcharts' own demos. See
-# tools/check_demos.py. It loads a lot from other sites, so it is not part of the tests.
+# Checks that this package supports the options in Highcharts' own demos, and draws the same
+# charts. See tools/check_demos.py and tools/compare_demos.py. They load a lot from other
+# sites, so they are not part of the tests.
 #
 # The demos have no clear licence: do not cache or upload them here.
 name: Demos
@@ -24,3 +25,5 @@ jobs:
       - run: pip install . -r tests/requirements.txt
       - run: playwright install --with-deps --only-shell chromium
       - run: python tools/check_demos.py --limit 1000
+      - run: python tools/compare_demos.py
+        if: ${{ !cancelled() }}
