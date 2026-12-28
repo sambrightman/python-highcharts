@@ -369,7 +369,7 @@ chart.add_drilldown_data_set(sub_data, 'map', id=mapkey, name=item['name'],
 
 The data set can be loaded directly from the url (jsonp format), but it is not recommended:
 ```python
-data_url = 'http://www.highcharts.com/samples/data/jsonp.php?filename=us-counties-unemployment.json&callback=?'
+data_url = 'https://www.highcharts.com/samples/data/us-counties-unemployment.json'
 chart.add_data_from_jsonp(data_url, 'json_data', 'map', 'Unemployment rate', joinBy=['hc-key', 'code'], 
     tooltip={
         'valueSuffix': '%'
@@ -464,7 +464,7 @@ options = {
 } 
 
 chart.set_dict_options(options)
-data_url = 'http://www.highcharts.com/samples/data/jsonp.php?filename=us-counties-unemployment.json&callback=?'
+data_url = 'https://www.highcharts.com/samples/data/us-counties-unemployment.json'
 chart.add_data_from_jsonp(data_url, 'json_data', 'map', 'Unemployment rate', 
     joinBy=['hc-key', 'code'], 
     tooltip={'valueSuffix': '%'},
@@ -486,7 +486,7 @@ Better practice:
 ```python
 
 from highcharts import Highmap
-from highmap_helper import jsonp_loader, js_map_loader, geojson_handler
+from highmap_helper import json_loader, js_map_loader, geojson_handler
 
 chart = Highmap()
 options = {
@@ -556,10 +556,10 @@ options = {
 chart.set_dict_options(options)
 
 # read data and map directly from url
-data_url = 'http://www.highcharts.com/samples/data/jsonp.php?filename=us-counties-unemployment.json&callback=?'
+data_url = 'https://www.highcharts.com/samples/data/us-counties-unemployment.json'
 map_url = 'http://code.highcharts.com/mapdata/countries/us/us-all-all.js'
 
-data = jsonp_loader(data_url)
+data = json_loader(data_url)
 geojson = js_map_loader(map_url)
 mapdata = geojson_handler(geojson)
 lines = geojson_handler(geojson, 'mapline')

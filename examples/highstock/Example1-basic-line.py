@@ -34,7 +34,7 @@ from highcharts import Highstock
 from highcharts.highstock.highstock_helper import jsonp_loader
 H = Highstock()
 
-data_url = 'https://demo-live-data.highcharts.com/aapl-ohlcv.json'
+data_url = 'https://demo-live-data.highcharts.com/aapl-c.json'
 H.add_data_from_jsonp(data_url, 'json_data', 'line', 'AAPL', tooltip = {
     'valueDecimals': 2
     }

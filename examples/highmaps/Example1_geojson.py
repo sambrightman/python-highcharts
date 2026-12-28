@@ -127,6 +127,6 @@ H.add_data_set(data, 'map', 'Random data', joinBy=['code_hasc', 'code'], # set d
                     'format': '{point.properties.postal}'
                 })
 
-H.set_map_source('http://www.highcharts.com/samples/data/jsonp.php?filename=germany.geo.json&callback=?', True) # set map data from the src (jsonp)
+H.set_map_source('https://www.highcharts.com/samples/data/germany.geo.json', True) # set map data from the src (jsonp)
 
 H.htmlcontent

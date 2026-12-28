@@ -93,7 +93,7 @@ options = {
     } 
 
 H.set_dict_options(options)
-data_url = 'http://www.highcharts.com/samples/data/jsonp.php?filename=us-counties-unemployment.json&callback=?'
+data_url = 'https://www.highcharts.com/samples/data/us-counties-unemployment.json'
 H.add_data_from_jsonp(data_url, 'json_data', 'map', 'Unemployment rate', joinBy = ['hc-key', 'code'], 
      tooltip = {
                     'valueSuffix': '%'

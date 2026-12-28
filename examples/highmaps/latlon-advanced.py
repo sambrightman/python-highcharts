@@ -9,7 +9,7 @@ from highcharts.highmaps.highmap_helper import json_loader, js_map_loader, geojs
 
 H = Highmap(height=550)
 map_url = 'http://code.highcharts.com/mapdata/countries/us/us-all.js'
-data_url = 'http://www.highcharts.com/samples/data/us-capitals.json'
+data_url = 'https://www.highcharts.com/samples/data/us-capitals.json'
 geojson = js_map_loader(map_url)
 data = json_loader(data_url)
 

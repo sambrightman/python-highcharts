@@ -6,7 +6,7 @@ import pytest
 from highcharts import Highchart, Highmap, Highstock
 from test_examples import EXAMPLES, example_name
 
-DATA_URL = 'https://www.highcharts.com/samples/data/jsonp.php?filename=%s&callback=?'
+DATA_URL = 'https://example.com/jsonp?filename=%s&callback=?'
 
 
 def names(series):

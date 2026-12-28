@@ -22,7 +22,7 @@ options = {
 
 H.set_dict_options(options)
 
-map_url = 'http://www.highcharts.com/samples/data/australia.geo.json'
+map_url = 'https://www.highcharts.com/samples/data/australia.geo.json'
 
 geojson = json_loader(map_url)
 states = geojson_handler(geojson, 'map')

@@ -11,7 +11,7 @@ H = Highstock()
 names = ['MSFT', 'AAPL', 'GOOG']
 
 for name in names:
-    data_url = 'http://www.highcharts.com/samples/data/' + name.lower() + '-c.json'
+    data_url = 'https://www.highcharts.com/samples/data/' + name.lower() + '-c.json'
     data = json_loader(data_url)
 
     H.add_data_set(data, 'line', name)

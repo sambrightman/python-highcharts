@@ -37,7 +37,7 @@ AUSTRALIA = {'type': 'FeatureCollection', 'features': [
 
 # Checked in order against the end of the URL's file name.
 DATA = [
-    ('australia.geo.json', AUSTRALIA),
+    ('.geo.json', AUSTRALIA),
     ('us-capitals.json', [{'abbrev': 'AL', 'parentState': 'Alabama', 'capital': 'Montgomery',
                            'lat': 32.38, 'lon': -86.3, 'population': 205764}]),
     ('us-counties-unemployment.json', [{'code': 'us-al-001', 'name': 'Autauga', 'value': 6.3}]),
@@ -45,7 +45,7 @@ DATA = [
     ('large-dataset.json', {'pointStart': TIMES[0], 'pointInterval': 3600000, 'data': [1, 2, 3]}),
     ('range.json', [[t, 1.5, 9.5] for t in TIMES]),
     # lazy-loading.py adds a point in 2011 to the end of this
-    ('from-sql.php', [[t - 10 ** 12, 10, 12, 9, 11] for t in TIMES]),
+    ('aapl-historical.json', [[t - 10 ** 12, 10, 12, 9, 11] for t in TIMES]),
     ('new-intraday.json', [[t, 1.5] for t in MINUTES]),
     ('ohlcv.json', [[t, 10, 12, 9, 11, 5000] for t in TIMES]),
     ('ohlc.json', [[t, 10, 12, 9, 11] for t in TIMES]),
