@@ -84,7 +84,7 @@ class Highstock(object):
 
         # Data from jsonp
         self.jsonp_data_flag = False
-        self.jsonp_data_url_list = [] # DEM 2017/04/25: List of JSON data sources
+        self.jsonp_data_sources = [] # (index in data_temp, url) of each JSONP series
         
         # javascript
         self.jscript_head_flag = False
@@ -215,9 +215,7 @@ class Highstock(object):
             
             self.jsonp_data = data_name
         self.add_data_set(RawJavaScriptText(self.jsonp_data), series_type, name=name, **kwargs)
-        # DEM 2017/04/25: Append new JSON data source to a list instead of
-        #                 replacing whatever already exists
-        self.jsonp_data_url_list.append(json.dumps(data_src))
+        self.jsonp_data_sources.append((len(self.data_temp) - 1, json.dumps(data_src)))
 
 
     def add_navi_series(self, data, series_type="line", **kwargs):
@@ -304,6 +302,11 @@ class Highstock(object):
         # ... this permits jinja2 array access to each data definition
         # ... which is useful for looping over multiple data sources
         self.data_list = [json.dumps(x, cls = HighchartsEncoder) for x in self.data_temp]
+
+        # Series with their data in the page. The others are added as it loads.
+        jsonp_indexes = [index for index, url in self.jsonp_data_sources]
+        self.inline_data = json.dumps([x for i, x in enumerate(self.data_temp)
+                                       if i not in jsonp_indexes], cls = HighchartsEncoder)
         
         if self.navi_seri_flag:        
             self.navi_seri = json.dumps(self.navi_seri_temp, cls = HighchartsEncoder)

@@ -95,6 +95,19 @@ class TestJsonp(unittest.TestCase):
             result = run(chart)
             self.assertEqual([s['name'] for s in result['drawn']], ['A'], cls.__name__)
 
+    def test_inline_and_jsonp_series_together(self):
+        for cls in self.CHARTS:
+            for inline_first in (True, False):
+                chart = cls()
+                if inline_first:
+                    chart.add_data_set([[0, 1]], name='inline')
+                chart.add_data_from_jsonp('a', name='remote')
+                if not inline_first:
+                    chart.add_data_set([[0, 1]], name='inline')
+                result = run(chart)
+                self.assertEqual(loaded(result), {'inline': [[0, 1]], 'remote': [[0, 'a']]})
+                self.assertEqual(result['pending'], [])
+
 
 if __name__ == '__main__':
     unittest.main()
