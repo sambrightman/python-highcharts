@@ -425,6 +425,7 @@ class ResetZoomButton(CommonObject):
 class Labels(CommonObject):   
     ALLOWED_OPTIONS = {
     "align": basestring,
+    "autoRotation": [bool, list],
     "backgroundColor": (ColorObject, basestring, dict),
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": [float, int],
@@ -486,14 +487,14 @@ class Handles(CommonObject):
 
 class DateTimeLabelFormats(CommonObject):
     ALLOWED_OPTIONS = {
-    "millisecond": (basestring, list),
-    "second": (basestring, list),
-    "minute": (basestring, list),
-    "hour": (basestring, list),
-    "day": (basestring, list),
-    "week": (basestring, list),
-    "month": (basestring, list),
-    "year": (basestring, list),
+    "millisecond": [basestring, list, dict],
+    "second": [basestring, list, dict],
+    "minute": [basestring, list, dict],
+    "hour": [basestring, list, dict],
+    "day": [basestring, list, dict],
+    "week": [basestring, list, dict],
+    "month": [basestring, list, dict],
+    "year": [basestring, list, dict],
     }
 
 class DataGrouping(CommonObject):

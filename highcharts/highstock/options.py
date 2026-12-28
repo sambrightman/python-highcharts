@@ -442,7 +442,7 @@ class xAxisOptions(BaseOptions):
         "alternateGridColor": (ColorObject, basestring, dict),
         "breaks":(Breaks, list),
         "categories": list,
-        'crosshair': bool,
+        "crosshair": [bool, dict],
         "dateTimeLabelFormats": (DateTimeLabelFormats, dict),
         "endOnTick": bool, 
         "events": (Events, dict),

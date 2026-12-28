@@ -34,6 +34,13 @@ template_content = jinja2_env.get_template(CONTENT_FILENAME)
 template_page = jinja2_env.get_template(PAGE_FILENAME)
     
 
+# Series that Highcharts can calculate from another one, and the scripts they need
+INDICATOR_SCRIPTS = {
+    'sma': ['/indicators/indicators.js'],
+    'stochastic': ['/indicators/indicators.js', '/indicators/stochastic.js'],
+}
+
+
 class Highstock(object):
     """
     Highstock Base class.
@@ -211,7 +218,13 @@ class Highstock(object):
             name = "Series %d" % self.data_set_count
         kwargs.update({'name':name})
 
+        for script in INDICATOR_SCRIPTS.get(series_type, []):
+            self.add_JSsource(self.cdn_url + script)
+
         series_data = Series(data, series_type=series_type, **kwargs)
+        if series_type in INDICATOR_SCRIPTS and not data:
+            # Highcharts calculates it from the linkedTo series, unless there is data
+            del series_data.data
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.data_temp.append(series_data)
 

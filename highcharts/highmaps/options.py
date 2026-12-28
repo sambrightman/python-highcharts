@@ -33,8 +33,7 @@ class BaseOptions(object):
     def update_dict(self, **kwargs):
         for k, v in kwargs.items(): 
             if k in self.ALLOWED_OPTIONS:
-                # if isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), SeriesOptions):
-                if k in PlotOptions.ALLOWED_OPTIONS.keys():
+                if isinstance(self.ALLOWED_OPTIONS[k], tuple) and self.ALLOWED_OPTIONS[k][0] is SeriesOptions:
                     if self.__getattr__(k):
                         self.__dict__[k].update(series_type=k, **v)
                     else:
@@ -129,7 +128,7 @@ class ChartOptions(BaseOptions):
         "className": basestring,
         "events": (Events, dict),
         "height": [int,basestring],
-        "map": basestring,
+        "map": [basestring, dict, list],
         "margin": list,
         "marginBottom": int,
         "marginLeft": int,
@@ -433,6 +432,7 @@ class TooltipOptions(BaseOptions):
         "borderRadius": [int, float],
         "borderWidth": [int, float],
         "crosshairs": [bool, list, dict],
+        "dateTimeLabelFormats": (DateTimeLabelFormats, dict),
         "enabled": bool,
         "followPointer": bool,
         "followTouchMove": bool,
@@ -454,6 +454,7 @@ class xAxisOptions(BaseOptions):
     ALLOWED_OPTIONS = {
         "allowDecimals": bool,
         "alternateGridColor": (ColorObject, basestring, dict),
+        "crosshair": [bool, dict],
         "endOnTick": bool, 
         "events": (Events, dict),
         "gridLineColor": (ColorObject, basestring, dict),
@@ -501,6 +502,7 @@ class yAxisOptions(BaseOptions):
     ALLOWED_OPTIONS = {
         "allowDecimals": bool,
         "alternateGridColor": (ColorObject, basestring, dict),
+        "crosshair": [bool, dict],
         "endOnTick": bool,
         "events": (Events, dict),
         "floor": (int, float),

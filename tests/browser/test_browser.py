@@ -55,3 +55,22 @@ def test_offline_page(draw, cdn_url, chart_class):
     chart.add_data_set([[0, 1, 2], [1, 2, 3]], 'heatmap' if chart_class is Highmap else 'line', 'A')
     assert names(draw(chart)) == ['A']
     assert ' src=' not in chart.htmlcontent
+
+
+@pytest.mark.parametrize('kind', ['sma', 'stochastic'])
+def test_indicator(draw, cdn_url, kind):
+    chart = Highstock()
+    data = [[day * 86400000, 10, 12 + day % 3, 9 - day % 2, 11] for day in range(40)]
+    chart.add_data_set(data, 'ohlc', 'A', id='a')
+    chart.add_data_set([], kind, 'indicator', linkedTo='a')
+    indicator = [s for s in draw(chart) if s['name'] == 'indicator'][0]
+    assert indicator['type'] == kind
+    assert indicator['points']
+
+
+def test_map_in_chart_options(draw, cdn_url):
+    chart = Highmap()
+    chart.add_JSsource('https://code.highcharts.com/mapdata/custom/world.js')
+    chart.set_options('chart', {'map': 'custom/world'})
+    chart.add_data_set([{'hc-key': 'us-al', 'value': 1}], 'map', 'A', joinBy='hc-key')
+    assert draw(chart)[0]['points'] == 2

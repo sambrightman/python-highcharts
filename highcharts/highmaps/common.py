@@ -450,6 +450,7 @@ class DrillUpButton(CommonObject):
 class Labels(CommonObject):   
     ALLOWED_OPTIONS = {
     "align": basestring,
+    "autoRotation": [bool, list],
     "backgroundColor": (ColorObject, basestring, dict),
     "borderColor": (ColorObject, basestring, dict),
     "borderRadius": [float, int],
@@ -505,14 +506,14 @@ class Navigation(CommonObject):
 
 class DateTimeLabelFormats(CommonObject):
     ALLOWED_OPTIONS = {
-    "millisecond": basestring,
-    "second": basestring,
-    "minute": basestring,
-    "hour": basestring,
-    "day": basestring,
-    "week": basestring,
-    "month": basestring,
-    "year": basestring,
+    "millisecond": [basestring, list, dict],
+    "second": [basestring, list, dict],
+    "minute": [basestring, list, dict],
+    "hour": [basestring, list, dict],
+    "day": [basestring, list, dict],
+    "week": [basestring, list, dict],
+    "month": [basestring, list, dict],
+    "year": [basestring, list, dict],
     }
 
 class Select(CommonObject):
