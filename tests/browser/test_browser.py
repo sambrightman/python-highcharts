@@ -26,11 +26,21 @@ def test_notebook(draw, cdn_url, run_notebook, path):
 
 
 def test_map_drilldown_example(draw, cdn_url, run_notebook):
-    """Clicking a state loads its map."""
+    """Clicking a state loads its map. The first map is the same after going back."""
     path = [path for path in NOTEBOOKS if path.endswith('map-drilldown.ipynb')][0]
     draw(run_notebook(path), in_frame=True)
+    position = """() => {
+        const {a, d, e, f} = Highcharts.charts[0].series[0].points[0].graphic.element.getScreenCTM();
+        return [a, d, e, f].map(Math.round);  // d is negative if it is upside down
+    }"""
+    before = draw.frame.evaluate(position)
     draw.frame.click('.highcharts-point.highcharts-key-us-ak')
     draw.frame.wait_for_function("Highcharts.charts[0].series[0].name === 'Alaska'", timeout=5000)
+    draw.page.wait_for_timeout(1000)  # for the animations
+    draw.frame.evaluate('Highcharts.charts[0].drillUp()')
+    draw.frame.wait_for_function("Highcharts.charts[0].series[0].name === 'USA'", timeout=5000)
+    draw.page.wait_for_timeout(1000)
+    assert draw.frame.evaluate(position) == before
     assert draw.errors == []
 
 

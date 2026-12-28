@@ -19,6 +19,7 @@ package.
 - The heatmap example drew a line.
 - The map examples load their maps from jsDelivr. Highcharts' own server refuses many requests
   from browsers, so maps stayed at "Loading....", and clicking a state often did nothing.
+- The map drilldown example turned the first map upside down after going back to it.
 - The legends of some examples could not be read in dark mode.
 
 ## 0.6.0 (2026-12-28)
