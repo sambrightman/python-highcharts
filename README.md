@@ -6,7 +6,7 @@ This is a maintained fork of [kyper-data/python-highcharts](https://github.com/k
 * fixes and options from pull requests that were never merged upstream
 * tests that draw every example in a real browser, with each new Highcharts release
 
-See the [changelog](CHANGELOG.md) for details. The package is still imported as `highcharts`, so existing code should keep working.
+See the [changelog](https://github.com/sambrightman/python-highcharts/blob/master/CHANGELOG.md) for details. The package is still imported as `highcharts`, so existing code should keep working.
 
 [highcharts-excentis](https://github.com/Excentis/python-highcharts) is another fork. It needs Python 3, is imported as `highcharts_excentis`, and loads Highcharts 6 by default.
 
@@ -20,16 +20,16 @@ However, Highcharts itself, including Highmaps and Highstock, is not open source
 
 python-highcharts is a simple translation layer between Python and Javascript for Highcharts projects (highcharts, highmaps, and highstocks).
 
-In addition, python-highcharts integrates with [Jupyter notebook](https://github.com/jupyter/notebook), which enables you to render Highcharts, Highmaps, and Highstock visualizations directly in notebooks. See examples [here](examples/ipynb).
+In addition, python-highcharts integrates with [Jupyter notebook](https://github.com/jupyter/notebook), which enables you to render Highcharts, Highmaps, and Highstock visualizations directly in notebooks. See examples [here](https://github.com/sambrightman/python-highcharts/tree/master/examples/ipynb).
 
 The original framework was inspired by [python-nvd3](https://github.com/areski/python-nvd3) and [PyHighcharts](https://github.com/fidyeates/PyHighcharts).
 
 ## Installation
 
-python-highcharts supports Python 2.7 and 3.8+. This fork is not on PyPI yet. To install it from GitHub:
+python-highcharts supports Python 2.7 and 3.8+. To install this fork from PyPI:
 ```
 pip uninstall python-highcharts
-pip install git+https://github.com/sambrightman/python-highcharts
+pip install python-highcharts-sambrightman
 ```
 
 Uninstall the original first, because both packages contain the same `highcharts` module.

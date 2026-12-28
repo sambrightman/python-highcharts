@@ -5,7 +5,7 @@ existing charts or code, such as a new major version of Highcharts. The third go
 fixes and newly supported options. Minor Highcharts releases need no release of this
 package.
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-12-28)
 
 The first release of this fork. Changes since python-highcharts 0.4.2:
 
