@@ -4,6 +4,7 @@ import urllib.request
 import pytest
 
 from highcharts import Highchart, Highmap, Highstock
+from series_data import ALL_TYPES, PRICES, chart_with, type_name
 from test_examples import EXAMPLES, example_name
 
 DATA_URL = 'https://example.com/jsonp?filename=%s&callback=?'
@@ -111,3 +112,54 @@ def test_map_view(draw, cdn_url):
     assert names(draw(chart)) == ['A']
     assert draw.page.evaluate(
         '() => Highcharts.charts.find(Boolean).mapView.projection.options.name') == 'Miller'
+
+
+@pytest.mark.parametrize('cls, kind', ALL_TYPES, ids=type_name)
+def test_series_type(draw, cdn_url, cls, kind):
+    series = [s for s in draw(chart_with(cls, kind)) if s['name'] == 'tested']
+    # Some have names such as linearRegression when they are drawn
+    assert [s['type'].lower() for s in series] == [kind]
+    assert series[0]['points'] or kind == 'tiledwebmap'  # its tiles are not points
+
+
+@pytest.mark.parametrize('title', [None, False, ''], ids=repr)
+def test_hidden_axis_title(draw, cdn_url, chart_class, title):
+    chart = chart_class()
+    chart.add_data_set([[0, 1, 2]], 'heatmap' if chart_class is Highmap else 'line', 'A')
+    chart.set_options('yAxis', {'title': title})
+    draw(chart)
+    assert not draw.page.evaluate(
+        '() => (Highcharts.charts.find(Boolean).yAxis[0].axisTitle || {}).textStr')
+
+
+@pytest.mark.parametrize('annotations', [False, True], ids=['alone', 'with annotations'])
+def test_stock_tools(draw, cdn_url, annotations):
+    """The toolbar is drawn, and its buttons and the events of the bindings work."""
+    chart = Highstock()
+    chart.add_data_set(PRICES, 'ohlc', 'A', id='a')
+    if annotations:
+        chart.set_options('annotations', [{'labels': [{'point': {'x': 9, 'y': 9}, 'text': 'a'}]}])
+    chart.set_options('stockTools', {'gui': {'enabled': True}})
+    chart.set_options('navigation', {'events': {
+        'selectButton': 'function (event) { window.selected = event.button.className; }'}})
+    draw(chart)
+    draw.page.click('.highcharts-stocktools-toolbar .highcharts-label-annotation button')
+    assert 'highcharts-label-annotation' in draw.page.evaluate('window.selected')
+
+
+@pytest.mark.parametrize('cls, base', [
+    (Highchart, 'columnrange'), (Highstock, 'columnrange'), (Highmap, 'mappoint')])
+def test_own_series_type(draw, cdn_url, cls, base):
+    chart = cls()
+    chart.add_series_type('mine', base, """
+        const data = 0, chart = 0, option = 0;  // the page has these too
+        Highcharts.seriesType('mine', '%s', {}, {
+            drawPoints: function () { window.drawn = this.options.opacity; }
+        });""" % base)
+    data = [{'x': 1, 'y': 1}] if cls is Highmap else [[1, 2], [2, 4]]
+    chart.set_options('plotOptions', {'mine': {'opacity': 0.5}})
+    chart.add_data_set(data, 'mine', 'a')
+    series = draw(chart)[0]
+    assert series['type'] == 'mine'
+    assert series['points'] == len(data)
+    assert draw.page.evaluate('window.drawn') == 0.5

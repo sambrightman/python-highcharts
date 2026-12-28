@@ -5,6 +5,58 @@ existing charts or code, such as a new major version of Highcharts. The third go
 fixes and newly supported options. Minor Highcharts releases need no release of this
 package.
 
+## 0.6.0 (2026-12-28)
+
+### Changed
+
+- Series options that used to be left out of the page now reach Highcharts, so charts
+  that already set them can look different.
+- CSS with variables, such as `var(--highcharts-color-0)`, is written as text. It was taken
+  for JavaScript, which broke the page.
+- A series without a name is named by Highcharts, which can use its data table or indicator.
+  Others are still called "Series 1" and so on.
+- Only colors and styles that use the `Highcharts` object, such as
+  `Highcharts.getOptions().colors[0]`, are taken for JavaScript, not all that contain the word.
+- A series type that is not supported raises an `OptionTypeError` with its name, instead
+  of a `KeyError`.
+
+### Added
+
+- Highchart: the series types `arcdiagram`, `bellcurve`, `bullet`, `columnpyramid`,
+  `contour`, `cylinder`, `dependencywheel`, `dumbbell`, `flags`, `funnel`, `funnel3d`,
+  `histogram`, `item`, `lollipop`, `networkgraph`, `organization`, `packedbubble`,
+  `pareto`, `pictorial`, `polygon`, `pyramid`, `pyramid3d`, `sankey`, `scatter3d`,
+  `solidgauge`, `streamgraph`, `sunburst`, `tilemap`, `timeline`, `treegraph`,
+  `variablepie`, `variwide`, `vector`, `venn`, `waterfall`, `windbarb` and `xrange`.
+- Highstock: all of Highcharts' indicators, such as `ema`, `macd`, `rsi` and `bb`, and
+  the series types `bubble`, `columnpyramid`, `dumbbell`, `heikinashi`, `hlc`,
+  `hollowcandlestick`, `lollipop`, `pointandfigure`, `renko`, `streamgraph`, `timeline`,
+  `vector`, `windbarb` and `xrange`.
+- Highmap: the series types `contour`, `flowmap`, `geoheatmap`, `pie`, `tiledwebmap`,
+  `tilemap` and `variablepie`.
+- The `contour` type needs a browser with WebGPU.
+- The scripts that a series type needs are loaded automatically.
+- `add_series_type`, for series types that your own JavaScript defines.
+- The options in Highcharts 13's own definitions, for series, axes, tooltips, legends,
+  data labels, markers and most other groups.
+- The scripts that these options need are loaded automatically: parallel coordinates, marker
+  clusters, drilldown events, pattern fills, series labels, data sorting, last prices, resizable
+  axes, and zooming by mouse wheel or in charts without axes, such as sankey.
+- `None` for a group of options, such as `title` to hide it.
+- Lists of `dataLabels` and `zones`, and numbers as series names.
+- The option group `defs`, and `stockTools` in Highstock, with its scripts and styles.
+- `bindings` and `events` in the `navigation` options, for custom buttons that add
+  annotations and indicators.
+
+### Fixed
+
+- `drillUpButton` in Highchart, `point` events in Highstock and Highmap, and
+  `contextButton` in the exporting buttons raised errors.
+- `False` or an empty string as a title is written to the page, which hides the title. Other
+  values that cannot be used there give a warning instead of being ignored silently.
+- Values such as `0` for a `halo` are passed to Highcharts instead of raising an error.
+- An empty series name stays empty, instead of becoming "Series 1".
+
 ## 0.5.1 (2026-12-28)
 
 ### Changed

@@ -2,11 +2,12 @@
 from past.builtins import basestring
 
 from .highchart_types import OptionTypeError, Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
-from ..passthrough import warn_unknown
+from ..definitions import extend_classes
+from ..passthrough import plain, warn, warn_unknown
 from .common import Formatter, Events, Position, ContextButton, Options3d, ResetZoomButton, \
     DrillUpButton, Labels, PlotBands, PlotLines, Title, Items, Navigation, Background, Breaks, \
     DataClasses, DateTimeLabelFormats, Zones, Levels, Marker, \
-    JSfunction, ColorObject, CSSObject, SVGObject, CommonObject, ArrayObject
+    JSfunction, RawJavaScriptText, ColorObject, CSSObject, SVGObject, CommonObject, ArrayObject
 
 import json, datetime
 
@@ -38,7 +39,7 @@ class BaseOptions(object):
                 # if isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), SeriesOptions):
                 if v is None:
                     self.__dict__[k] = None
-                elif k in PlotOptions.ALLOWED_OPTIONS.keys():
+                elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and self.ALLOWED_OPTIONS[k][0] is SeriesOptions:
                     warn_unknown(k, v, PLOT_OPTION_ALLOWED_ARGS["common"], PLOT_OPTION_ALLOWED_ARGS[k])
                     if self.__getattr__(k):
                         self.__dict__[k].update(series_type=k, **v)
@@ -52,8 +53,10 @@ class BaseOptions(object):
                             self.__dict__[k].update(v) #update dict
                         else: # first
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
+                    elif v is False or v == '':
+                        self.__dict__[k] = v # hides it, such as an axis title
                     else:
-                        OptionTypeError("Not An Accepted Input Type: %s, must be dictionary" % type(v))
+                        warn('Option ignored, as it must be a dictionary: %s' % k)
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), ArrayObject):
                     if self.__getattr__(k): #existing attr
@@ -63,21 +66,21 @@ class BaseOptions(object):
                             for item in v:
                                 self.__dict__[k].update(item) # update array
                         else:
-                            OptionTypeError("Not An Accepted Input Type: %s, must be list or dictionary"
-                                            % type(v))
+                            warn('Option ignored, as it must be a list or dictionary: %s' % k)
                     else: #first
                         if isinstance(v, dict):
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
                         elif isinstance(v, list):
-                            if len(v) == 1:
+                            if not v:
+                                self.__dict__[k] = []
+                            elif len(v) == 1:
                                 self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v[0])})
                             else:
                                 self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v[0])})
                                 for item in v[1:]:
                                     self.__dict__[k].update(item)
                         else:
-                            OptionTypeError("Not An Accepted Input Type: %s, must be list or dictionary"
-                                            % type(v))
+                            warn('Option ignored, as it must be a list or dictionary: %s' % k)
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and \
                     (isinstance(self.ALLOWED_OPTIONS[k][0](), CSSObject) or isinstance(self.ALLOWED_OPTIONS[k][0](), SVGObject)):
@@ -99,7 +102,7 @@ class BaseOptions(object):
                     else:
                         self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](v)})
                 else:
-                    self.__dict__.update({k:v})
+                    self.__dict__.update({k:plain(v, RawJavaScriptText)})
 
             else:
                 print(self.ALLOWED_OPTIONS)
@@ -108,7 +111,7 @@ class BaseOptions(object):
 
 
     def __getattr__(self, item):
-        if self.__dict__.get(item) is None:
+        if self.__dict__.get(item) in (None, [], False, ''):
             return None # Attribute Not Set
         else:
             return True
@@ -259,7 +262,7 @@ class DrilldownOptions(BaseOptions): #not implement yet, need work in jinjia
 
 class ExportingOptions(BaseOptions):
     ALLOWED_OPTIONS = {
-        "buttons": (ContextButton, dict),
+        "buttons": dict,
         "chartOptions": (ChartOptions, dict),
         "enabled": bool,
         "filename": basestring,
@@ -684,3 +687,9 @@ class MultiAxis(object):
 
     def __jsonable__(self):
         return self.axis
+
+
+extend_classes(globals())
+for _name in PLOT_OPTION_ALLOWED_ARGS:
+    if _name != 'common':
+        PlotOptions.ALLOWED_OPTIONS[_name] = (SeriesOptions, dict)

@@ -13,7 +13,10 @@ import re
 import datetime
 import html
 from ..cdn import DEFAULT_CDN_URL, header_elements
-from ..passthrough import FREE_GROUPS, set_group
+from ..definitions import CALCULATED_TYPES, add_option_scripts, add_series_scripts
+from ..passthrough import (
+    FREE_GROUPS, add_group_files, add_type_options, clear_group, restore_group,
+    set_group)
 from .options import BaseOptions, BoostOptions, ChartOptions, \
     ColorsOptions, CreditsOptions, ExportingOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
@@ -21,7 +24,7 @@ from .options import BaseOptions, BoostOptions, ChartOptions, \
     PlotOptions, RangeSelectorOptions, ScrollbarOptions, SeriesData, SubtitleOptions, TitleOptions, \
     TooltipOptions, xAxisOptions, yAxisOptions, MultiAxis
 
-from .highstock_types import Series, SeriesOptions
+from .highstock_types import Series, SeriesOptions, PLOT_OPTION_ALLOWED_ARGS
 from .common import Levels, Formatter, CSSObject, SVGObject, JSfunction, RawJavaScriptText, \
     CommonObject, ArrayObject, ColorObject
 
@@ -34,12 +37,6 @@ jinja2_env = Environment(lstrip_blocks=True, trim_blocks=True, loader=pl)
 template_content = jinja2_env.get_template(CONTENT_FILENAME)
 template_page = jinja2_env.get_template(PAGE_FILENAME)
 
-
-# Series that Highcharts can calculate from another one, and the scripts they need
-INDICATOR_SCRIPTS = {
-    'sma': ['/indicators/indicators.js'],
-    'stochastic': ['/indicators/indicators.js', '/indicators/stochastic.js'],
-}
 
 
 class Highstock(object):
@@ -179,6 +176,8 @@ class Highstock(object):
                 self.options['chart'].update_dict(**{keyword:kwargs[keyword]})
         # Some Extra Vals to store:
         self.data_set_count = 0
+        self.series_types = {} # those from add_series_type, and what they are based on
+        self.cleared = {} # classes of the groups that were set to None
         self.drilldown_data_set_count = 0
 
 
@@ -211,22 +210,43 @@ class Highstock(object):
             raise OptionTypeError("Option: %s Not Allowed For Series Type: %s" % type(new_src))
 
 
+    def add_series_type(self, name, based_on, script=None):
+        """allow a series type that JavaScript defines with Highcharts.seriesType
+        it accepts the same options as based_on, the type that it extends
+        script is the JavaScript, unless it is added in another way
+        """
+        groups = ('common', 'series') # of options, not types
+        based_on = self.base_type(based_on)
+        if name in PLOT_OPTION_ALLOWED_ARGS:
+            raise OptionTypeError("Series type already exists: %s" % name)
+        if based_on not in PLOT_OPTION_ALLOWED_ARGS or based_on in groups:
+            raise OptionTypeError("Series type not supported: %s" % based_on)
+        self.series_types[name] = based_on
+        add_series_scripts(self, based_on)
+        if script:
+            # in a function, as it may use the same names as the page, such as data
+            self.add_JSscript('(function () {\n%s\n})();' % script, 'head')
+
+
+    def base_type(self, series_type):
+        """return what a type from add_series_type is based on, or the type itself"""
+        return self.series_types.get(series_type, series_type)
+
+
     def add_data_set(self, data, series_type="line", name=None, **kwargs):
         """set data for series option in highstocks"""
 
         self.data_set_count += 1
-        if not name:
-            name = "Series %d" % self.data_set_count
-        kwargs.update({'name':name})
+        if name is not None: # else Highcharts chooses, such as from a data table
+            kwargs.update({'name':name})
 
-        for script in INDICATOR_SCRIPTS.get(series_type, []):
-            self.add_JSsource(self.cdn_url + script)
-
+        type_name, series_type = series_type, self.base_type(series_type)
+        add_series_scripts(self, series_type)
         series_data = Series(data, series_type=series_type, **kwargs)
-        if series_type in INDICATOR_SCRIPTS and not data:
-            # Highcharts calculates it from the linkedTo series, unless there is data
+        if series_type in CALCULATED_TYPES and not data:
             del series_data.data
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
+        series_data.type = type_name
         self.data_temp.append(series_data)
 
 
@@ -242,6 +262,8 @@ class Highstock(object):
                 data_name = 'json_'+ data_name
 
             self.jsonp_data = data_name
+        if name is None: # the page may load them in another order
+            name = "Series %d" % (self.data_set_count + 1)
         self.add_data_set(RawJavaScriptText(self.jsonp_data), series_type, name=name, **kwargs)
         self.jsonp_data_sources.append((len(self.data_temp) - 1, json.dumps(data_src)))
 
@@ -250,8 +272,13 @@ class Highstock(object):
         """set series for navigator option in highstocks"""
 
         self.navi_seri_flag = True
+        type_name, series_type = series_type, self.base_type(series_type)
+        add_series_scripts(self, series_type)
         series_data = Series(data, series_type=series_type, **kwargs)
+        if series_type in CALCULATED_TYPES and not data:
+            del series_data.data
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
+        series_data.type = type_name
         self.navi_seri_temp = series_data
 
     def add_navi_series_from_jsonp(self, data_src=None, data_name='json_data', series_type="line", **kwargs):
@@ -297,9 +324,20 @@ class Highstock(object):
 
     def set_options(self, option_type, option_dict, force_options=False):
         """set plot options """
+        if option_dict is None:
+            return clear_group(self, option_type)
+        restore_group(self, option_type)
+        if option_type == 'plotOptions':
+            for name in set(option_dict) & set(self.series_types):
+                add_type_options(self, name, option_dict[name] or {}, SeriesOptions,
+                                 PLOT_OPTION_ALLOWED_ARGS)
+            option_dict = {k: v for k, v in option_dict.items() if k not in self.series_types}
+        if option_type == 'navigation':
+            for name in option_dict:
+                add_group_files(self, 'navigation.' + name)
         if force_options:
             self.options[option_type].update(option_dict)
-        elif option_type in FREE_GROUPS + ['colorAxis']:
+        elif option_type in FREE_GROUPS + ['colorAxis', 'stockTools']:
             set_group(self, option_type, option_dict, RawJavaScriptText)
         elif (option_type == 'yAxis' or option_type == 'xAxis') and isinstance(option_dict, list):
             # For multi-Axis
@@ -372,6 +410,7 @@ class Highstock(object):
     def buildhtmlheader(self):
         """generate HTML header content"""
 
+        add_option_scripts(self)
         self.header_css, self.header_js = header_elements(
             self.CSSsource, self.JSsource, self.offline)
 

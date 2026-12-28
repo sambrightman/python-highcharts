@@ -4,6 +4,8 @@ Common Functions For Highmaps
 """
 from past.builtins import basestring
 import datetime, re
+from ..definitions import extend_classes
+from ..passthrough import plain
 
 FORMATTER_TYPE_MAPPINGS = {
     "default": "function() { return this.value }",
@@ -117,7 +119,8 @@ function() {
 
 REGEX_LIST = {
     "re_funct" : re.compile(r'.*function\(.*\)\{.*\}', re.I), #for inputs such as function(xxx){xxx}
-    "re_hcharts" : re.compile(r'.*Highcharts.*', re.I), #for inputs such as highcharts.xxxxx
+    # for inputs such as Highcharts.xxxxx, but not CSS names or addresses with highcharts
+    "re_hcharts" : re.compile(r'(?<![\w./-])Highcharts\s*[.\[]'),
 }
 
 
@@ -283,7 +286,9 @@ class CommonObject(object):
                     self.__dict__[k] = None
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), CommonObject):
                     # re-construct input dict with existing options in objects
-                    if self.__dict__.get(k) is not None:
+                    if not isinstance(v, (dict, CommonObject)):
+                        self.__dict__[k] = v
+                    elif isinstance(self.__dict__.get(k), CommonObject):
                         if isinstance(v, dict):
                             self.__options__()[k].update(v)
                         else:
@@ -343,10 +348,12 @@ class CommonObject(object):
                             isinstance(v, CSSObject) or isinstance(v, SVGObject) or isinstance(v, ColorObject) or \
                             isinstance(v, JSfunction) or isinstance(v, Formatter) or isinstance(v, datetime.datetime):
                             self.__dict__.update({k:v})
+                        elif issubclass(self.ALLOWED_OPTIONS[k][0], CommonObject):
+                            self.__dict__[k] = v # Highcharts decides, such as for halo: 0
                         else:
                             self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](v)})
                     else:
-                        self.__dict__.update({k:v})
+                        self.__dict__.update({k:plain(v, RawJavaScriptText)})
                 else:
                     raise OptionTypeError("Option Type Mismatch: Expected: %s" % (self.ALLOWED_OPTIONS[k],))
             else:
@@ -386,7 +393,7 @@ class Events(CommonObject):
 
 class Point(CommonObject):
     ALLOWED_OPTIONS = {
-    "events": Events
+    "events": (Events, dict)
     }
 
 class Position(CommonObject):
@@ -565,7 +572,7 @@ class Hover(CommonObject):
     "color": (ColorObject, basestring, dict),
     "enabled": bool,
     "fillColor": (ColorObject, basestring, dict),
-    "halo": (Halo, dict),
+    "halo": (Halo, dict, bool, int, float),
     "lineColor": (ColorObject, basestring, dict),
     "lineWidth": int,
     "lineWidthPlus": int,
@@ -646,7 +653,7 @@ class ArrayObject(object):
                         else:
                             temp.update({k:self.ALLOWED_OPTIONS[k][0](v)})
                     else:
-                        temp.update({k:v})
+                        temp.update({k:plain(v, RawJavaScriptText)})
                 else:
                     raise OptionTypeError("Option Type Mismatch: Expected: %s" % (self.ALLOWED_OPTIONS[k],))
             else:
@@ -709,3 +716,6 @@ class OptionTypeError(Exception):
 
     def __init__(self,*args):
         self.args = args
+
+
+extend_classes(globals())

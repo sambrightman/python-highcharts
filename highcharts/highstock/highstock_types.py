@@ -2,10 +2,11 @@
 from past.builtins import basestring
 
 import json, datetime
-from ..passthrough import warn, warn_unknown
+from ..definitions import extend_series
+from ..passthrough import plain, warn, warn_unknown
 from .common import Formatter, Events, Position, ContextButton, Options3d, ResetZoomButton, DataGrouping, \
     Labels, Marker, Point, PlotBands, States, Tooltip, Title, Zones, Levels, Shadow, \
-    JSfunction, ColorObject, CSSObject, SVGObject, \
+    JSfunction, RawJavaScriptText, ColorObject, CSSObject, SVGObject, \
     CommonObject, ArrayObject
 
 PLOT_OPTION_ALLOWED_ARGS = {
@@ -20,7 +21,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "events": (Events, dict),
     "id": basestring,
     "index": [float, int],
-    "name": basestring,
+    "name": [basestring, int, float],
     "point": (Point, dict),
     "selected": bool,
     "showCheckbox": bool,
@@ -33,7 +34,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "yAxis": [int, basestring],
     "zIndex": int,
     "zoneAxis": basestring,
-    "zones": (Zones, dict),
+    "zones": (Zones, list, dict),
     },
   "area": {
     "boostBlending": basestring,
@@ -435,7 +436,7 @@ DATA_SERIES_ALLOWED_OPTIONS = {
     "id": basestring,
     "index": int,
     "legendIndex": int,
-    "name": basestring,
+    "name": [basestring, int, float],
     "marker": (Marker, dict),
     "selected": bool,
     "sliced": bool,
@@ -471,9 +472,7 @@ class SeriesOptions(object):
     @staticmethod
     def __validate_options__(k,v,ov):
         if isinstance(ov,list):
-            if isinstance(v,tuple(ov)): return True
-            else:
-                raise OptionTypeError("Option Type Currently Not Supported: %s" % (k,))
+            return isinstance(v, tuple(ov))
         else:
           if ov == NotImplemented: raise OptionTypeError("Option Type Currently Not Supported: %s" % (k,))
           if isinstance(v,ov): return True
@@ -492,6 +491,8 @@ class SeriesOptions(object):
             if k in allowed_args:
                 if v is None:
                     self.__dict__[k] = None
+                elif k == "dataLabels" and isinstance(v, list):
+                    self.__dict__[k] = [Labels(**label) for label in v]
                 elif SeriesOptions.__validate_options__(k,v,allowed_args[k]):
                     if isinstance(allowed_args[k], tuple) and isinstance(allowed_args[k][0](), CommonObject):
                         # re-construct input dict with existing options in objects
@@ -505,13 +506,11 @@ class SeriesOptions(object):
 
                     elif isinstance(allowed_args[k], tuple) and isinstance(allowed_args[k][0](), ArrayObject):
                         # update array
-                        if isinstance(v, dict):
-                            self.__dict__[k].append(allowed_args[k][0](**v))
-                        elif isinstance(v, list):
-                            for item in v:
-                                self.__dict__[k].append(allowed_args[k][0](**item))
-                        else:
-                            OptionTypeError("Not An Accepted Input Type: %s" % type(v))
+                        for item in [v] if isinstance(v, dict) else v:
+                            if self.__getattr__(k):
+                                self.__dict__[k].update(item)
+                            else:
+                                self.__dict__[k] = allowed_args[k][0](**item)
 
                     elif isinstance(allowed_args[k], tuple) and \
                         (isinstance(allowed_args[k][0](), CSSObject) or isinstance(allowed_args[k][0](), SVGObject)):
@@ -535,7 +534,7 @@ class SeriesOptions(object):
                         else:
                             self.__dict__.update({k:allowed_args[k][0](v)})
                     else:
-                        self.__dict__.update({k:v})
+                        self.__dict__.update({k:plain(v, RawJavaScriptText)})
                 elif not self.suppress_errors:
                     warn('Option ignored, as its type is not supported: %s' % k)
 
@@ -548,12 +547,16 @@ class SeriesOptions(object):
             if k in allowed_args:
                 if v is None:
                     self.__dict__[k] = None
+                elif k == "dataLabels" and isinstance(v, list):
+                    self.__dict__[k] = [Labels(**label) for label in v]
                 elif SeriesOptions.__validate_options__(k,v,allowed_args[k]):
                     if isinstance(allowed_args[k], tuple):
                         if isinstance(v, dict):
                             self.__dict__.update({k:allowed_args[k][0](**v)})
                         elif isinstance(v, list):
-                            if len(v) == 1:
+                            if not v:
+                                self.__dict__[k] = []
+                            elif len(v) == 1:
                                 self.__dict__.update({k:allowed_args[k][0](**v[0])})
                             else:
                                 self.__dict__.update({k:allowed_args[k][0](**v[0])})
@@ -566,7 +569,7 @@ class SeriesOptions(object):
                         else:
                             self.__dict__.update({k:allowed_args[k][0](v)})
                     else:
-                        self.__dict__.update({k:v})
+                        self.__dict__.update({k:plain(v, RawJavaScriptText)})
                 else:
                     print(k,v)
                     if not self.suppress_errors:
@@ -577,7 +580,7 @@ class SeriesOptions(object):
         self.process_kwargs(DEFAULT_OPTIONS.get(series_type,{}),series_type)
 
     def __getattr__(self,item):
-        if self.__dict__.get(item) is None:
+        if self.__dict__.get(item) in (None, []):
             return None # Attribute Not Set
         else:
             return True
@@ -587,6 +590,8 @@ class Series(object):
     """Series class for input data """
 
     def __init__(self,data,series_type="line",suppress_errors=False,**kwargs):
+        if series_type not in PLOT_OPTION_ALLOWED_ARGS:
+            raise OptionTypeError("Series type not supported: %s" % series_type)
 
         # List of dictionaries. Each dict contains data and properties,
         # which need to handle before construct the object for series
@@ -597,6 +602,8 @@ class Series(object):
                         if k in DATA_SERIES_ALLOWED_OPTIONS:
                             if v is None:
                                 pass
+                            elif k == "dataLabels" and isinstance(v, list):
+                                item[k] = [Labels(**label) for label in v]
                             elif SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
                                 if isinstance(DATA_SERIES_ALLOWED_OPTIONS[k], tuple):
                                     if isinstance(v, dict):
@@ -622,6 +629,8 @@ class Series(object):
             if k in DATA_SERIES_ALLOWED_OPTIONS:
                 if v is None:
                     self.__dict__[k] = None
+                elif k == "dataLabels" and isinstance(v, list):
+                    self.__dict__[k] = [Labels(**label) for label in v]
                 elif SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
                     if isinstance(DATA_SERIES_ALLOWED_OPTIONS[k], tuple):
                         if isinstance(v, dict):
@@ -633,7 +642,7 @@ class Series(object):
                         else:
                             self.__dict__.update({k:DATA_SERIES_ALLOWED_OPTIONS[k][0](v)})
                     else:
-                        self.__dict__.update({k:v})
+                        self.__dict__.update({k:plain(v, RawJavaScriptText)})
                 else:
                     if not suppress_errors:
                         raise OptionTypeError("Option Type Mismatch: Expected: %s" % (DATA_SERIES_ALLOWED_OPTIONS[k],))
@@ -644,3 +653,6 @@ class Series(object):
 
     def __jsonable__(self):
         return self.__dict__
+
+
+extend_series('Highstock', PLOT_OPTION_ALLOWED_ARGS, globals())

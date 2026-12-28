@@ -20,6 +20,9 @@ import highcharts
 from highcharts.cdn import DEFAULT_CDN_URL
 from local_data import body_for
 
+# Contour charts use WebGPU. Without a graphics adapter, as in CI, Chrome logs this and
+# Highcharts leaves their colors out.
+NO_GPU = 'No available adapters.'
 PAGE_URL = 'http://localhost/chart.html'
 PACKAGE_JSON = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'package.json')
 SCRIPT_HOSTS = ('https://cdn.jsdelivr.net/npm/highcharts@', 'https://ajax.googleapis.com/',
@@ -120,6 +123,7 @@ def draw(browser, cdn_url, get_script):
     errors = []
     page.on('pageerror', lambda error: errors.append('page error: %s' % error))
     page.on('console', lambda message: message.type in ('error', 'warning')
+            and message.text != NO_GPU
             and errors.append('console %s: %s %s' % (
                 message.type, message.text, message.location['url'])))
     page.on('requestfailed', lambda request: errors.append('failed: %s' % request.url))

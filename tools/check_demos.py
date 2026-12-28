@@ -14,6 +14,8 @@ option is set by itself on the Python chart, which can go wrong in three ways:
 
 This needs git, node, a browser and tests/requirements.txt. Set BROWSER_CHANNEL=chrome to
 use an installed Chrome. Later runs reuse the captured options, unless --capture is given.
+
+The exit status is 1 if there are any problems, or if too few demos worked to tell.
 """
 import argparse
 import asyncio
@@ -45,6 +47,30 @@ VERSION = json.loads((ROOT / 'tests/package.json').read_text())['dependencies'][
 FOLDERS = ['highcharts', 'stock', 'maps']  # there is no Python class for Gantt charts
 CLASSES = {'chart': Highchart, 'stockChart': Highstock, 'mapChart': Highmap}
 TYPES = {Highchart: highchart_types, Highstock: highstock_types, Highmap: highmap_types}
+# These hold data, not options with names that the package could know
+WHOLE_OPTIONS = [('chart', 'map'), ('data',), ('dataTable',), ('mapView',)]
+# Series types that a demo defines, and what they are based on
+OWN_TYPES = {'flame': 'columnrange', 'lowmedhigh': 'boxplot'}
+# Options that a demo made up for its own code
+OWN_OPTIONS = {
+    'highcharts/accessible-line': ['website'],
+    'highcharts/bar-force': ['headSize'],
+    'highcharts/column-comparison': ['countries'],
+    'highcharts/donut-chart': ['chart.custom'],
+    'highcharts/line-custom-entrance-animation': ['plotLines.animation'],
+    'highcharts/neural-network': ['xAxis.custom'],
+    'stock/candlestick-volume-width': ['baseVolume'],
+    'stock/rangeselector-datagrouping': ['_navigator'],
+}
+# Options without any effect. None is in the documentation or read by the code of any major
+# version since 4, except for fillOpacity, which these types do not use.
+NO_EFFECT = [
+    'navigationBindings', 'plotOptions.scatter.depth', 'plotOptions.scatter.height',
+    'plotOptions.scatter.width',
+    'plotOptions.series.type', 'rangeSelector.animate', 'series(dependencywheel).fillOpacity',
+    'series(line).fillOpacity', 'tooltip.zIndex', 'xAxis.gapGridLineWidth',
+    'xAxis.labels.animate', 'yAxis.name',
+]
 MAX_ITEMS = 5  # of each array. The rest of the data tells us nothing new.
 
 # Runs between Highcharts' scripts and the demo's
@@ -56,6 +82,7 @@ window.captured = [];
     if (typeof value === 'number') return isFinite(value) ? value : null;
     if (value instanceof Date) return value.getTime();
     if (value === null || typeof value !== 'object') return value;
+    if (ArrayBuffer.isView(value)) value = Array.from(value);
     if (parents.includes(value) || value instanceof Node) return null;
     parents = parents.concat([value]);
     if (Array.isArray(value)) return value.slice(0, MAX_ITEMS).map(v => copy(v, parents) ?? null);
@@ -76,6 +103,54 @@ window.captured = [];
   }
 })();
 """.replace('MAX_ITEMS', str(MAX_ITEMS))
+
+
+# Made-up data
+
+def forecast():
+    return json.dumps({'properties': {'timeseries': [{
+        'time': '2025-06-%02dT%02d:00:00Z' % (1 + hour // 24, hour % 24),
+        'data': {
+            'instant': {'details': {
+                'air_temperature': 10 + hour % 7, 'wind_speed': 1 + hour % 9,
+                'wind_from_direction': hour * 15 % 360, 'air_pressure_at_sea_level': 1010 + hour % 5}},
+            'next_1_hours': {'summary': {'symbol_code': 'cloudy'},
+                             'details': {'precipitation_amount': hour % 3}},
+        }} for hour in range(60)]}})
+
+
+def sheet():
+    """Columns that suit both maps: codes, names, two counts and a percentage."""
+    codes = ['CA', 'TX', 'NY', 'FL', 'US', 'FR', 'BR', 'IN']
+    return json.dumps({'values': [
+        ['code'] + codes, ['name'] + ['Place ' + code for code in codes],
+        *([str(name)] + [str(name * 10 + i * 7) for i in range(len(codes))] for name in range(2, 9))]})
+
+
+CONNECTOR = """window.HighchartsConnectors = {Morningstar: {TimeSeriesConnector: class {
+  constructor(options) { this.options = options; }
+  async load() { return this; }
+  getTable() {
+    const rows = [...Array(600).keys()], columns = {Date: rows.map(i => 1609718400000 + i * 864e5)};
+    const add = (name, extra) => { columns[name] = rows.map(i => 100 + i % 17 + extra); };
+    for (const id of ['0P0000OQN8', '0P0000006A', ...this.options.securities.map(s => s.id)]) {
+      add(id, 0);
+      Object.entries({Open: 1, High: 5, Low: -5, Close: 2, Volume: 900}).forEach(
+        ([name, extra]) => add(id + '_' + name, extra));
+    }
+    return {columns};
+  }
+}}};"""
+
+# Without these, the toolbar of the stock tools makes the chart grow all the time
+NEEDED_STYLES = r'/css/(stocktools/gui|annotations/popup)\.css$'
+
+# These services refuse this script. The demos only need something of the same form.
+MADE_UP = [
+    (r'^https://api\.met\.no/', forecast),
+    (r'^https://sheets\.googleapis\.com/', sheet),
+    (r'/connectors-morningstar\.js$', lambda: CONNECTOR),
+]
 
 
 # Fetching
@@ -143,8 +218,13 @@ class Files:
 
     async def answer(self, route):
         request = route.request
-        if request.resource_type in ('stylesheet', 'image', 'font', 'media'):
+        if request.resource_type in ('stylesheet', 'image', 'font', 'media') and not (
+                re.search(NEEDED_STYLES, request.url)):
             return await route.fulfill(body='')
+        for pattern, make in MADE_UP:
+            if re.search(pattern, request.url):
+                return await route.fulfill(
+                    body=make(), headers={'Access-Control-Allow-Origin': '*'})
         path = self.local(request.url)
         if not path or not path.is_file():
             try:
@@ -222,7 +302,7 @@ def to_python(value):
 
 def is_whole(path, value):
     """Whether a value only makes sense as a whole: a function, a color or a map."""
-    return is_js(value) or path[-1:] == ('mapData',) or path == ('chart', 'map') or (
+    return is_js(value) or path[-1:] == ('mapData',) or path in WHOLE_OPTIONS or (
         isinstance(value, dict) and bool({'linearGradient', 'radialGradient', 'pattern'} & set(value)))
 
 
@@ -249,6 +329,8 @@ def nest(path, value):
 
 def find(value, path):
     for key in path:
+        if isinstance(value, list) and len(value) == 1 and not isinstance(key, int):
+            value = value[0]  # the package writes some single objects as a list
         value = value[key]
     return value
 
@@ -274,15 +356,33 @@ def survives(chart, holder, path, value):
         return False
 
 
+def accepts_group(cls, name):
+    """Some groups are only added to the chart when they are set."""
+    try:
+        cls().set_options(name, {})
+    except KeyError:
+        return False
+    return True
+
+
+def chart_with_own_types(cls, *kinds):
+    chart = cls()
+    for kind in kinds:
+        if kind in OWN_TYPES:
+            chart.add_series_type(kind, OWN_TYPES[kind])
+    return chart
+
+
 def set_option(cls, path, value):
     """Set one option. Return whether it is in the page."""
-    chart = cls()
+    chart = chart_with_own_types(cls, *path)
     chart.set_options(path[0], to_python(nest(path[1:], value)))
-    return survives(chart, chart.options, path, value)
+    holder = chart.setOptions if path[0] in chart.setOptions else chart.options
+    return survives(chart, holder, path, value)
 
 
 def set_series_option(cls, kind, path, value):
-    chart = cls()
+    chart = chart_with_own_types(cls, kind)
     options = {} if path[0] == 'data' else to_python(nest(path, value))
     data = to_python(value) if path[0] == 'data' else [1]
     chart.add_data_set(data, kind, **options)
@@ -318,8 +418,19 @@ class Report:
         self.reasons = {}
         self.known = {}
         self.works = set()
+        self.ignored = set()
+
+    def ignore(self, demo, cls, option):
+        """Whether to ignore an option because it is not one of Highcharts'."""
+        text = '.%s.' % option.replace('[]', '')
+        if any('.%s.' % name in text for name in NO_EFFECT + OWN_OPTIONS.get(demo, [])):
+            self.ignored.add((cls, option))
+            return True
+        return False
 
     def check(self, demo, cls, prefix, path, value, function, *args):
+        if self.ignore(demo, cls, prefix + show(path)):
+            return
         # The result depends on the kind of value, but hardly on the value itself
         key = (cls, prefix, path, 'js' if is_js(value) else type(value).__name__)
         if key not in self.known:
@@ -339,9 +450,9 @@ class Report:
     def chart(self, demo, cls, options):
         known = cls().options
         for key, value in options.items():
-            if key == 'series':
+            if key == 'series' or self.ignore(demo, cls, key):
                 continue
-            if key not in known and key not in ('colorAxis', 'lang', 'global', 'zAxis'):
+            if key not in known and not accepts_group(cls, key):
                 row = (cls.__name__, 'refused', key)
                 self.demos[row].add(demo)
                 self.reasons.setdefault(row, ('no such group of options', ''))
@@ -363,7 +474,7 @@ class Report:
                     self.series(demo, cls, series.get('type') or default, series)
 
     def series(self, demo, cls, kind, series):
-        if kind not in TYPES[cls].PLOT_OPTION_ALLOWED_ARGS:
+        if OWN_TYPES.get(kind, kind) not in TYPES[cls].PLOT_OPTION_ALLOWED_ARGS:
             row = (cls.__name__, 'refused', 'series type %s' % kind)
             self.demos[row].add(demo)
             self.reasons.setdefault(row, ('no such series type', ''))
@@ -418,13 +529,16 @@ def main():
             report.chart(name, CLASSES[chart['kind']], chart['options'])
 
     missing = [(name, demo['errors']) for name, demo in demos.items() if not demo['charts']]
-    print('Highcharts %s: %d demos, %d without a chart. %d different options work.' % (
-        VERSION, len(demos), len(missing), len(report.works)))
+    print('Highcharts %s: %d demos, %d without a chart. %d different options work, and %d are '
+          'ignored.' % (VERSION, len(demos), len(missing), len(report.works), len(report.ignored)))
     if missing:
         print('Those without a chart may need a service or product that is not available here:')
     for name, errors in missing:
         print('  %-40s %s' % (name, '; '.join(errors)[:100]))
     report.print(args.limit)
+    if len(missing) * 10 > len(demos) or not demos:
+        sys.exit('\nToo few demos made a chart, so this may have missed problems.')
+    sys.exit(1 if report.demos else 0)
 
 
 if __name__ == '__main__':

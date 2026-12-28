@@ -4,7 +4,7 @@ import re
 import pytest
 
 from highcharts import Highchart, Highmap, Highstock
-from highcharts.passthrough import FREE_GROUPS, GROUP_SCRIPTS
+from highcharts.passthrough import FREE_GROUPS, GROUP_SCRIPTS, GROUP_STYLES
 
 
 @pytest.mark.parametrize('group', FREE_GROUPS)
@@ -13,11 +13,12 @@ def test_group(chart_class, page_options, group):
     chart.set_options(group, {'a': {'b': 1}, 'c': 1})
     chart.set_options(group, {'a': {'d': [2]}, 'c': None})
     assert page_options(chart)[group] == {'a': {'b': 1, 'd': [2]}, 'c': None}
-    if group in GROUP_SCRIPTS:
-        assert chart.cdn_url + GROUP_SCRIPTS[group] in chart.JSsource
+    for script in GROUP_SCRIPTS.get(group, []):
+        assert chart.JSsource.count(chart.cdn_url + script) == 1
 
 
-@pytest.mark.parametrize('cls, group', [(Highmap, 'mapView'), (Highstock, 'colorAxis')])
+@pytest.mark.parametrize('cls, group', [
+    (Highmap, 'mapView'), (Highstock, 'colorAxis'), (Highstock, 'stockTools')])
 def test_group_of_one_chart(page_options, cls, group):
     chart = cls()
     chart.set_dict_options({group: {'a': 1}})
@@ -67,3 +68,23 @@ def test_pane_inner_size(page_options):
     chart = Highchart()
     chart.set_options('pane', {'innerSize': '20%', 'size': '80%'})
     assert page_options(chart)['pane'] == {'innerSize': '20%', 'size': '80%'}
+
+
+def test_stock_tools_files():
+    chart = Highstock()
+    for _ in range(2):
+        chart.set_options('stockTools', {'gui': {'enabled': True}})
+    page = chart.htmlcontent
+    for path in GROUP_SCRIPTS['stockTools'] + GROUP_STYLES['stockTools']:
+        assert page.count('"%s"' % (chart.cdn_url + path)) == 1
+
+
+@pytest.mark.parametrize('name, value', [
+    ('bindings', {'a': {'className': 'a', 'start': 'function () {}'}}),
+    ('events', {'selectButton': 'function () {}'})])
+def test_navigation_bindings(chart_class, name, value):
+    chart = chart_class()
+    chart.set_options('navigation', {name: value})
+    page = chart.htmlcontent
+    assert '": function () {}' in page
+    assert page.count('/modules/annotations-advanced.js"') == 1

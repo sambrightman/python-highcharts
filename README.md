@@ -78,6 +78,16 @@ chart.add_data_set(data, series_type='line', name='Example Series')
 chart.save_file()
 ```
 
+The [series types](https://github.com/sambrightman/python-highcharts/blob/master/highcharts/definitions.py) that Highcharts offers are supported, and the scripts that they need are loaded automatically. For example:
+
+```python
+chart = Highchart()
+chart.add_data_set([{'from': 'Wind', 'to': 'Power', 'weight': 5},
+                    {'from': 'Solar', 'to': 'Power', 'weight': 3}], 'sankey', 'Energy')
+```
+
+Only options and series types that are listed in this package are accepted.
+
 You can add chart options using set_options. Ex:
 ```python
 chart.set_options('chart', {'resetZoomButton': {'relativeTo': 'plot', 'position': {'x': 0,'y': -30}}})
@@ -153,6 +163,17 @@ chart.add_data_set(data, 'scatter', 'Outlier',
 )
 
 chart.add_drilldown_data_set(data_2, 'column', 'Chrome', name='Chrome')
+```
+
+
+A series type that your own JavaScript defines has to be declared. It accepts the options of the
+type that it is based on:
+
+```python
+chart.add_series_type('mine', based_on='column', script="""
+    Highcharts.seriesType('mine', 'column', {borderRadius: 9});
+""")
+chart.add_data_set([1, 3, 2], 'mine')
 ```
 
 
@@ -235,7 +256,6 @@ chart
 
 ## Todo:
 
-* More charts support
 * Clean code and put more explanation
 
 Reference: [Highcharts API](http://api.highcharts.com/highcharts)
