@@ -1,12 +1,14 @@
 """Fixtures for opening charts in a real browser.
 
-These tests need playwright, a browser, and access to the CDN. By default they use
+These tests need tests/requirements.txt, a browser, and access to the CDN. By default they use
 playwright's own Chromium. Set BROWSER_CHANNEL=chrome to use an installed Chrome.
 """
+import hashlib
 import json
 import os
 import re
 import time
+import urllib.request
 
 import pytest
 
@@ -44,31 +46,56 @@ def cdn_url(request, monkeypatch):
     return request.param
 
 
-scripts = {}
-
-
-def answer_script(route):
-    """Download each script once, as CDNs may refuse clients that make many requests."""
-    url = route.request.url
-    if url not in scripts:
-        for delay in (1, 5, None):
-            response = route.fetch()
-            if response.ok or delay is None:
-                break
+def download(url):
+    """Return the status and content of a URL, after a few tries if there is an error."""
+    # Not playwright's route.fetch(), which can start answering another request while
+    # it waits. That could take a second lock, and make two workers wait for each other.
+    opener = urllib.request.build_opener()  # the installed one serves local data
+    request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    for delay in (1, 5, None):
+        try:
+            return 200, opener.open(request, timeout=20).read()
+        except OSError as error:  # includes HTTPError
+            status = getattr(error, 'code', 502)
+        if delay:
             time.sleep(delay)
-        if not response.ok:
-            return route.fulfill(status=response.status)
-        scripts[url] = response.body()
-    route.fulfill(content_type='text/javascript', body=scripts[url])
+    return status, b''
 
 
-def answer(route):
+@pytest.fixture(scope='session')
+def get_script(tmp_path_factory):
+    """Return a function that downloads each script once per test run.
+
+    CDNs may refuse clients that make many requests, so pytest-xdist's workers share
+    the results, including errors."""
+    filelock = pytest.importorskip('filelock')
+    folder = tmp_path_factory.getbasetemp()
+    if 'PYTEST_XDIST_WORKER' in os.environ:
+        folder = folder.parent  # each worker has its own folder in the run's folder
+    results = {}
+
+    def get_script(url):
+        if url not in results:
+            path = folder / ('script-' + hashlib.sha256(url.encode()).hexdigest())
+            with filelock.FileLock(str(path) + '.lock'):
+                if not path.exists():
+                    status, body = download(url)
+                    path.write_bytes(b'%d\n%s' % (status, body))
+            status, body = path.read_bytes().split(b'\n', 1)
+            results[url] = int(status), body
+        return results[url]
+
+    return get_script
+
+
+def answer(route, get_script):
     """Load scripts from their CDNs, and data from the local copies."""
     url = route.request.url
     if route.request.resource_type in ('stylesheet', 'image', 'font'):
         return route.fulfill(body='')  # only decoration in the examples
     if url.startswith(SCRIPT_HOSTS):
-        return answer_script(route)
+        status, body = get_script(url)
+        return route.fulfill(status=status, content_type='text/javascript', body=body)
     try:
         body = body_for(url)
     except AssertionError:
@@ -80,7 +107,7 @@ def answer(route):
 
 
 @pytest.fixture
-def draw(browser, cdn_url):
+def draw(browser, cdn_url, get_script):
     """Open a chart and return its series, failing on any error in the browser."""
     page = browser.new_page()
     errors = []
@@ -92,7 +119,7 @@ def draw(browser, cdn_url):
 
     def draw(chart, series_count=None):
         html = chart.htmlcontent
-        page.route('**/*', answer)
+        page.route('**/*', lambda route: answer(route, get_script))
         page.route(PAGE_URL, lambda route: route.fulfill(content_type='text/html', body=html))
         page.goto(PAGE_URL)
         count = len(chart.data_temp) if series_count is None else series_count
