@@ -3,6 +3,7 @@
 Needs node on the PATH; no network access and no real Highcharts.
 """
 import json
+import os
 import re
 import subprocess
 
@@ -59,7 +60,9 @@ def loaded(result):
     return {s['name']: s['data'] for s in result['drawn'] + result['pending']}
 
 
-pytestmark = pytest.mark.skipif(not HAVE_NODE, reason='needs node')
+# Fail in CI, where a skip would go unnoticed. Its Python 2.7 container has no node, and
+# does not set CI.
+pytestmark = pytest.mark.skipif(not HAVE_NODE and 'CI' not in os.environ, reason='needs node')
 
 
 @pytest.fixture

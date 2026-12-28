@@ -2,6 +2,10 @@
 
 These tests need tests/requirements.txt, a browser, and access to the CDN. By default they use
 playwright's own Chromium. Set BROWSER_CHANNEL=chrome to use an installed Chrome.
+
+Without the tools they fail, because skipped tests are easy to miss. To leave them out,
+use --ignore=tests/browser. The tools are imported in the fixtures so that the other
+tests still run.
 """
 import hashlib
 import json
@@ -30,7 +34,7 @@ def tested_cdn_url():
 
 @pytest.fixture(scope='session')
 def browser():
-    sync_api = pytest.importorskip('playwright.sync_api')
+    from playwright import sync_api
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=os.environ.get('BROWSER_CHANNEL'))
         yield browser
@@ -68,7 +72,7 @@ def get_script(tmp_path_factory):
 
     CDNs may refuse clients that make many requests, so pytest-xdist's workers share
     the results, including errors."""
-    filelock = pytest.importorskip('filelock')
+    import filelock
     folder = tmp_path_factory.getbasetemp()
     if 'PYTEST_XDIST_WORKER' in os.environ:
         folder = folder.parent  # each worker has its own folder in the run's folder
