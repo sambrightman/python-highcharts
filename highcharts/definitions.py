@@ -1583,7 +1583,8 @@ def add_option_scripts(chart):
         if any(pattern.search(path) for path in paths):
             chart.add_JSsource(chart.cdn_url + script)
     if 'chart.zooming.type' in paths and any(
-            series.__jsonable__().get('type') in NOT_CARTESIAN for series in chart.data_temp):
+            chart.base_type(series.__jsonable__().get('type')) in NOT_CARTESIAN
+            for series in chart.data_temp):
         chart.add_JSsource(chart.cdn_url + '/modules/non-cartesian-zoom.js')
     # Highstock and Highmaps include this one
     if 'chart.zooming.mouseWheel' in paths and chart.cdn_url + '/highcharts.js' in chart.JSsource:

@@ -33,8 +33,9 @@ from check_demos import CLASSES, HOOK, MAX_ITEMS, VERSION, Files, Report, encode
 from highcharts import Highmap
 
 CDN = 'https://code.highcharts.com'  # answered from the npm package
-# Demos whose options use names from the code before the chart
-OWN_CODE = ['highcharts/area-race-chart', 'highcharts/line-race']
+# Demos that need the code before the chart, for its names or series types
+OWN_CODE = ['highcharts/advanced-accessible', 'highcharts/area-race-chart', 'highcharts/flame',
+            'highcharts/line-race']
 START = 1750000000000
 
 SEED = '''(() => {
@@ -100,10 +101,15 @@ def merge(defaults, options):
     return result
 
 
-def python_chart(cls, options):
+def python_chart(cls, options, own_code=''):
     """Make the chart as a user of the package would."""
     options = check_demos.to_python(options)
     chart = cls(cdn_url=CDN)
+    types = [name for name in check_demos.OWN_TYPES if "seriesType('%s'" % name in own_code]
+    for name in types:
+        chart.add_series_type(name, check_demos.OWN_TYPES[name], own_code)
+    if own_code and not types:
+        chart.add_JSscript(own_code, 'head')
     default = options.get('chart', {}).get('type') or ('map' if cls is Highmap else 'line')
     series = options.pop('series', [])
     drilldown = (options.get('drilldown') or {}).pop('series', [])
@@ -137,10 +143,8 @@ def pages(cls, kind, options, html, own_code=''):
     """Return the pages A, B and C, and B with the demo's scripts."""
     defaults = json.loads(encode(cls(), cls().options))
     del defaults['series']
-    chart = python_chart(cls, options)
+    chart = python_chart(cls, options, own_code)
     chart.options['chart'].update_dict(renderTo='container')
-    if own_code:
-        chart.add_JSscript(own_code, 'head')
     page = python_page(chart, html)
     scripts = re.findall(r'<script[^>]*\bsrc="([^"]+)"', html)
     if kind == 'chart' and any(script_file(url) == 'highstock.js' for url in scripts):
@@ -227,8 +231,6 @@ async def compare(browser, files, demo, chart, html, own_code):
     cls = CLASSES[chart['kind']]
     options = clean(demo, cls, chart['options'])
     options.get('chart', {}).pop('renderTo', None)
-    if any('series type' in name for name in check_demos.OWN_OPTIONS.get(demo, [])):
-        return 'own series type', []
     try:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
@@ -314,7 +316,7 @@ def main():
                 print('  %s %d' % (demo, index))
                 for note in notes:
                     print('      %.260s' % note)
-    sys.exit(1 if set(counts) - {'same', "same with the demo's scripts", 'own series type'} else 0)
+    sys.exit(1 if set(counts) - {'same', "same with the demo's scripts"} else 0)
 
 
 if __name__ == '__main__':

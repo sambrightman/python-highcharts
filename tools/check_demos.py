@@ -49,14 +49,14 @@ CLASSES = {'chart': Highchart, 'stockChart': Highstock, 'mapChart': Highmap}
 TYPES = {Highchart: highchart_types, Highstock: highstock_types, Highmap: highmap_types}
 # These hold data, not options with names that the package could know
 WHOLE_OPTIONS = [('chart', 'map'), ('data',), ('dataTable',), ('mapView',)]
-# Options and series types that a demo made up for its own code
+# Series types that a demo defines, and what they are based on
+OWN_TYPES = {'flame': 'columnrange', 'lowmedhigh': 'boxplot'}
+# Options that a demo made up for its own code
 OWN_OPTIONS = {
     'highcharts/accessible-line': ['website'],
-    'highcharts/advanced-accessible': ['series type lowmedhigh'],
     'highcharts/bar-force': ['headSize'],
     'highcharts/column-comparison': ['countries'],
     'highcharts/donut-chart': ['chart.custom'],
-    'highcharts/flame': ['series type flame'],
     'highcharts/line-custom-entrance-animation': ['plotLines.animation'],
     'highcharts/neural-network': ['xAxis.custom'],
     'stock/candlestick-volume-width': ['baseVolume'],
@@ -361,16 +361,24 @@ def accepts_group(cls, name):
     return True
 
 
+def chart_with_own_types(cls, *kinds):
+    chart = cls()
+    for kind in kinds:
+        if kind in OWN_TYPES:
+            chart.add_series_type(kind, OWN_TYPES[kind])
+    return chart
+
+
 def set_option(cls, path, value):
     """Set one option. Return whether it is in the page."""
-    chart = cls()
+    chart = chart_with_own_types(cls, *path)
     chart.set_options(path[0], to_python(nest(path[1:], value)))
     holder = chart.setOptions if path[0] in chart.setOptions else chart.options
     return survives(chart, holder, path, value)
 
 
 def set_series_option(cls, kind, path, value):
-    chart = cls()
+    chart = chart_with_own_types(cls, kind)
     options = {} if path[0] == 'data' else to_python(nest(path, value))
     data = to_python(value) if path[0] == 'data' else [1]
     chart.add_data_set(data, kind, **options)
@@ -462,9 +470,7 @@ class Report:
                     self.series(demo, cls, series.get('type') or default, series)
 
     def series(self, demo, cls, kind, series):
-        if self.ignore(demo, cls, 'series type %s' % kind):
-            return
-        if kind not in TYPES[cls].PLOT_OPTION_ALLOWED_ARGS:
+        if OWN_TYPES.get(kind, kind) not in TYPES[cls].PLOT_OPTION_ALLOWED_ARGS:
             row = (cls.__name__, 'refused', 'series type %s' % kind)
             self.demos[row].add(demo)
             self.reasons.setdefault(row, ('no such series type', ''))

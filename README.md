@@ -166,6 +166,17 @@ chart.add_drilldown_data_set(data_2, 'column', 'Chrome', name='Chrome')
 ```
 
 
+A series type that your own JavaScript defines has to be declared. It accepts the options of the
+type that it is based on:
+
+```python
+chart.add_series_type('mine', based_on='column', script="""
+    Highcharts.seriesType('mine', 'column', {borderRadius: 9});
+""")
+chart.add_data_set([1, 3, 2], 'mine')
+```
+
+
 ## Example Usage
 
 ```python

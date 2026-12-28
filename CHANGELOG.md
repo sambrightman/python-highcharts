@@ -36,6 +36,7 @@ package.
   `tilemap` and `variablepie`.
 - The `contour` type needs a browser with WebGPU.
 - The scripts that a series type needs are loaded automatically.
+- `add_series_type`, for series types that your own JavaScript defines.
 - The options in Highcharts 13's own definitions, for series, axes, tooltips, legends,
   data labels, markers and most other groups.
 - The scripts that these options need are loaded automatically: parallel coordinates, marker

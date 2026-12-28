@@ -87,6 +87,16 @@ def set_group(chart, name, value, script_class):
         chart.options[name] = value
 
 
+def add_type_options(chart, name, options, options_class, table):
+    """Set plotOptions for a type from add_series_type, or add to them."""
+    base, types = chart.series_types[name], chart.options['plotOptions'].__dict__
+    warn_unknown(name, options, table['common'], table[base])
+    if name in types:
+        types[name].update(base, **options)
+    else:
+        types[name] = options_class(series_type=base, **options)
+
+
 def warn(message):
     """Warn about the line that called this package."""
     package = os.path.join(os.path.dirname(os.path.abspath(__file__)), '')

@@ -145,3 +145,21 @@ def test_stock_tools(draw, cdn_url, annotations):
     draw(chart)
     draw.page.click('.highcharts-stocktools-toolbar .highcharts-label-annotation button')
     assert 'highcharts-label-annotation' in draw.page.evaluate('window.selected')
+
+
+@pytest.mark.parametrize('cls, base', [
+    (Highchart, 'columnrange'), (Highstock, 'columnrange'), (Highmap, 'mappoint')])
+def test_own_series_type(draw, cdn_url, cls, base):
+    chart = cls()
+    chart.add_series_type('mine', base, """
+        const data = 0, chart = 0, option = 0;  // the page has these too
+        Highcharts.seriesType('mine', '%s', {}, {
+            drawPoints: function () { window.drawn = this.options.opacity; }
+        });""" % base)
+    data = [{'x': 1, 'y': 1}] if cls is Highmap else [[1, 2], [2, 4]]
+    chart.set_options('plotOptions', {'mine': {'opacity': 0.5}})
+    chart.add_data_set(data, 'mine', 'a')
+    series = draw(chart)[0]
+    assert series['type'] == 'mine'
+    assert series['points'] == len(data)
+    assert draw.page.evaluate('window.drawn') == 0.5
