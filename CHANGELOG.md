@@ -31,5 +31,7 @@ The first release of this fork. Changes since python-highcharts 0.4.2:
 - JSONP: mixing inline and JSONP series, different data names, several sources in
   Highmap, and the navigator in Highstock.
 - `offline=True`, which failed because it loaded a stylesheet that no longer exists.
+- Several axes in Highmap, options set in several steps, and times loaded as `Date.UTC`,
+  all of which raised an error.
 - Pages are saved as UTF-8 on every system.
 - `suppress_errors` is no longer written to the page.

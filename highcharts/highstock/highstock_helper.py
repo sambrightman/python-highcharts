@@ -155,10 +155,10 @@ class UTC(tzinfo):
     ZERO=datetime.timedelta(0)
 
     def utcoffset(self, dt):
-        return ZERO
+        return self.ZERO
 
     def tzname(self, dt):
         return "UTC"
 
     def dst(self, dt):
-        return ZERO
+        return self.ZERO

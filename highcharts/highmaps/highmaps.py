@@ -20,7 +20,7 @@ from .options import BaseOptions, BoostOptions, ChartOptions, \
     GlobalOptions, LabelsOptions, LangOptions, \
     LegendOptions, LoadingOptions, MapNavigationOptions, NavigationOptions, PaneOptions, \
     PlotOptions, SeriesData, SubtitleOptions, TitleOptions, \
-    TooltipOptions, xAxisOptions, yAxisOptions
+    TooltipOptions, xAxisOptions, yAxisOptions, MultiAxis
 
 from .highmap_types import Series, SeriesOptions
 from .common import Formatter, CSSObject, SVGObject, MapObject, JSfunction, RawJavaScriptText, \
@@ -484,7 +484,7 @@ class HighchartsEncoder(json.JSONEncoder):
                     .format(year=utc[0], month=utc[1]-1, day=utc[2], hours=utc[3],
                             minutes=utc[4], seconds=utc[5], millisec=obj.microsecond/1000))
             return RawJavaScriptText(obj)
-        elif isinstance(obj, BaseOptions):
+        elif isinstance(obj, BaseOptions) or isinstance(obj, MultiAxis):
             return obj.__jsonable__()
         elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction) \
             or isinstance(obj, MapObject):

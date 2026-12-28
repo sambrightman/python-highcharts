@@ -1,6 +1,8 @@
 """Fixtures shared by all tests."""
 import io
+import json
 import os
+import re
 import sys
 
 import pytest
@@ -40,3 +42,12 @@ def run_example(tmpdir):
             exec(code, namespace)
         return namespace['H']
     return run
+
+
+@pytest.fixture
+def page_options():
+    """Return a function that reads the options object written to a chart's page."""
+    def read(chart):
+        text = re.search(r'var option = (.*)', chart.htmlcontent).group(1)
+        return json.JSONDecoder().raw_decode(text)[0]
+    return read

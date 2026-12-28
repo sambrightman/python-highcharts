@@ -546,3 +546,19 @@ class yAxisOptions(BaseOptions):
         "tickWidth": int,
         "title": (Title, dict),
     }
+
+class MultiAxis(object):
+
+    def __init__(self, axis):
+        AXIS_LIST = {
+            "xAxis": xAxisOptions,
+            "yAxis": yAxisOptions
+            }
+        self.axis = []
+        self.AxisObj = AXIS_LIST[axis]
+
+    def update(self, **kwargs):
+        self.axis.append(self.AxisObj(**kwargs))
+
+    def __jsonable__(self):
+        return self.axis

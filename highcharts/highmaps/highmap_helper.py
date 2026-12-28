@@ -160,9 +160,6 @@ def _path_to_array(path):
             pass
     return path
 
-if __name__ == '__main__':
-    print(path_to_array("M 4687 2398 L 4679 2402 4679 2398 Z"))
-
 class JSONPDecoder(json.JSONDecoder):
     """Customized JSON decoder. It is used to convert everything
     that is python non-compatible (usually Javascript functions)
@@ -259,10 +256,10 @@ class UTC(tzinfo):
     ZERO=datetime.timedelta(0)
 
     def utcoffset(self, dt):
-        return ZERO
+        return self.ZERO
 
     def tzname(self, dt):
         return "UTC"
 
     def dst(self, dt):
-        return ZERO
+        return self.ZERO

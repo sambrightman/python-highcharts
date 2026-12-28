@@ -1,16 +1,7 @@
 """Tests for options that were missing from the lists of allowed options."""
-import json
-import re
-
 import pytest
 
 from highcharts import Highmap, Highstock
-
-
-def page_options(chart):
-    """The options object written to the page."""
-    text = re.search(r'var option = (.*)', chart.htmlcontent).group(1)
-    return json.JSONDecoder().raw_decode(text)[0]
 
 
 @pytest.mark.parametrize('value', [
@@ -18,7 +9,7 @@ def page_options(chart):
     ['%H:%M', '%H:%M', '-%H:%M'],
     {'main': '%H:%M'},
 ], ids=['string', 'list', 'dict'])
-def test_date_time_label_formats(chart_class, value):
+def test_date_time_label_formats(chart_class, value, page_options):
     chart = chart_class()
     chart.set_options('tooltip', {'dateTimeLabelFormats': {'hour': value}})
     assert page_options(chart)['tooltip']['dateTimeLabelFormats'] == {'hour': value}
@@ -26,14 +17,14 @@ def test_date_time_label_formats(chart_class, value):
 
 @pytest.mark.parametrize('value', [True, {'snap': False, 'color': 'red'}], ids=['bool', 'dict'])
 @pytest.mark.parametrize('axis', ['xAxis', 'yAxis'])
-def test_crosshair(chart_class, axis, value):
+def test_crosshair(chart_class, axis, value, page_options):
     chart = chart_class()
     chart.set_options(axis, {'crosshair': value})
     assert page_options(chart)[axis]['crosshair'] == value
 
 
 @pytest.mark.parametrize('value', [False, [-45, -90]], ids=['off', 'angles'])
-def test_label_auto_rotation(chart_class, value):
+def test_label_auto_rotation(chart_class, value, page_options):
     chart = chart_class()
     chart.set_options('xAxis', {'labels': {'autoRotation': value}})
     assert page_options(chart)['xAxis']['labels']['autoRotation'] == value
@@ -41,13 +32,13 @@ def test_label_auto_rotation(chart_class, value):
 
 @pytest.mark.parametrize('value', ['custom/world', {'type': 'FeatureCollection', 'features': []}],
                          ids=['name', 'geojson'])
-def test_map_in_chart_options(value):
+def test_map_in_chart_options(value, page_options):
     chart = Highmap()
     chart.set_options('chart', {'map': value})
     assert page_options(chart)['chart']['map'] == value
 
 
-def test_range_selector():
+def test_range_selector(page_options):
     selector = {'dropdown': 'always', 'buttons': [
         {'type': 'month', 'count': 1, 'text': '1m',
          'dataGrouping': {'forced': True, 'units': [['day', [1]]]}}]}

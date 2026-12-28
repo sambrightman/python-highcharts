@@ -280,13 +280,13 @@ class CommonObject(object):
             if k in self.ALLOWED_OPTIONS:
                 if isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), CommonObject):
                     # re-construct input dict with existing options in objects
-                    if self.__getattr__(k):
+                    if k in self.__dict__:
                         if isinstance(v, dict):
                             self.__options__()[k].update(v)
                         else:
                             self.__options__()[k].__options__().update(v)
                     else:
-                        self.__options__().update({k:allowed_args[k][0](**v)})
+                        self.__options__().update({k:self.ALLOWED_OPTIONS[k][0](**v)})
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and isinstance(self.ALLOWED_OPTIONS[k][0](), ArrayObject):
                     # update array
@@ -300,11 +300,11 @@ class CommonObject(object):
 
                 elif isinstance(self.ALLOWED_OPTIONS[k], tuple) and \
                     (isinstance(self.ALLOWED_OPTIONS[k][0](), CSSObject) or isinstance(self.ALLOWED_OPTIONS[k][0](), SVGObject)):
-                    if self.__getattr__(k):
+                    if k in self.__dict__:
                         for key, value in v.items():
                             self.__dict__[k].__options__().update({key:value})
                     else:
-                        self.__dict__.update({k:allowed_args[k][0](**v)})
+                        self.__dict__.update({k:self.ALLOWED_OPTIONS[k][0](**v)})
 
                     v = self.__dict__[k].__options__()
                     # upating object
