@@ -60,6 +60,6 @@ H.add_data_set(data2, 'map', 'UTC + 1')
 H.add_data_set(data3, 'map', 'UTC + 2')
 H.add_data_set(data4, 'map', 'UTC + 3')
 
-H.set_map_source('https://code.highcharts.com/mapdata/custom/europe.js', jsonp_map=False) # set map data from src. data is in .js format
+H.set_map_source('https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/custom/europe.js', jsonp_map=False) # set map data from src. data is in .js format
 
 H.htmlcontent

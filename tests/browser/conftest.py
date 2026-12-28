@@ -149,5 +149,6 @@ def draw(browser, cdn_url, get_script):
             navigator: series.options.className === 'highcharts-navigator-series'}))''')
 
     draw.page = page
+    draw.errors = errors
     yield draw
     page.close()

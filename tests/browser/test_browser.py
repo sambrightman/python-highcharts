@@ -25,6 +25,15 @@ def test_notebook(draw, cdn_url, run_notebook, path):
     assert draw(run_notebook(path), in_frame=True)
 
 
+def test_map_drilldown_example(draw, cdn_url, run_notebook):
+    """Clicking a state loads its map."""
+    path = [path for path in NOTEBOOKS if path.endswith('map-drilldown.ipynb')][0]
+    draw(run_notebook(path), in_frame=True)
+    draw.frame.click('.highcharts-point.highcharts-key-us-ak')
+    draw.frame.wait_for_function("Highcharts.charts[0].series[0].name === 'Alaska'", timeout=5000)
+    assert draw.errors == []
+
+
 def test_heatmap_example(draw, cdn_url, run_example):
     path = [path for path in EXAMPLES if path.endswith('heatmap.py')][0]
     assert draw(run_example(path))[0]['type'] == 'heatmap'
@@ -150,6 +159,19 @@ def test_data_from_a_table(draw, cdn_url):
     chart = Highchart()
     chart.set_options('data', {'csv': 'x,A\n1,2\n2,3'})
     assert names(draw(chart, series_count=1)) == ['A']
+
+
+@pytest.mark.parametrize('palette, color', [
+    ({}, 'rgb(20, 20, 20)'), ({'colorScheme': 'light'}, 'rgb(255, 255, 255)')], ids=['dark', 'light'])
+def test_dark_mode(draw, cdn_url, chart_class, palette, color):
+    """Charts follow the system's dark mode, unless they are told not to."""
+    chart = chart_class()
+    chart.set_options('palette', palette)
+    chart.add_data_set([[0, 1, 2], [1, 2, 3]], 'heatmap' if chart_class is Highmap else 'line', 'A')
+    draw.page.emulate_media(color_scheme='dark')
+    draw(chart)
+    assert draw.page.evaluate(
+        "getComputedStyle(document.querySelector('.highcharts-background')).fill") == color
 
 
 def test_map_view(draw, cdn_url):

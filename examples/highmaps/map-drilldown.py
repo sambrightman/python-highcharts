@@ -36,7 +36,7 @@ Drilldown_functions_dict = {
 
                                         chart.showLoading('<i class="icon-spinner icon-spin icon-3x"></i>');
 
-                                        $.getScript('https://code.highcharts.com/mapdata/' + mapKey + '.js', function () {
+                                        $.getScript('https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/' + mapKey + '.js', function () {
 
                                             data = Highcharts.geojson(Highcharts.maps[mapKey]);
 
@@ -73,7 +73,7 @@ Also, it needs a bootstrap CSS file, which is added using add_CSSsource method
 H.add_JSsource(H.cdn_url + '/modules/drilldown.js')
 H.add_CSSsource('http://netdna.bootstrapcdn.com/font-awesome/3.2.1/css/font-awesome.css')
 
-map_url = 'https://code.highcharts.com/mapdata/countries/us/us-all.js'
+map_url = 'https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/us/us-all.js'
 geojson = js_map_loader(map_url)
 data = geojson_handler(geojson)
 

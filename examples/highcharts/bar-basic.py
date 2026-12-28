@@ -46,7 +46,7 @@ options = {
         'y': 80,
         'floating': True,
         'borderWidth': 1,
-        'backgroundColor': "((Highcharts.theme && Highcharts.theme.legendBackgroundColor) || '#FFFFFF')",
+        'backgroundColor': 'var(--highcharts-background-color)',
         'shadow': True
     },
     'credits': {
