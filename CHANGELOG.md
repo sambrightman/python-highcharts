@@ -1,5 +1,10 @@
 # Changelog
 
+While the version starts with 0, the second number goes up for changes that could affect
+existing charts or code, such as a new major version of Highcharts. The third goes up for
+fixes and newly supported options. Minor Highcharts releases need no release of this
+package.
+
 ## 0.5.0 (unreleased)
 
 The first release of this fork. Changes since python-highcharts 0.4.2:

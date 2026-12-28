@@ -1,0 +1,61 @@
+# To release version X.Y.Z:
+# 1. Set it in highcharts/version.py, and replace "(unreleased)" with the date in
+#    CHANGELOG.md. Merge that to master.
+# 2. git tag vX.Y.Z && git push origin vX.Y.Z
+#
+# This tests the tag, publishes it to PyPI, and creates a GitHub release with the
+# changelog's text. PyPI trusts this workflow, so there is no password or token:
+# https://docs.pypi.org/trusted-publishers/
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the version and changelog
+        run: .github/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+      - run: pipx run build
+      - run: pipx run twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            dist/
+            notes.md
+
+  test:
+    uses: ./.github/workflows/test.yml
+
+  pypi:
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

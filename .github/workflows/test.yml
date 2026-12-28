@@ -5,6 +5,7 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+  workflow_call:
   schedule:
     # Pages load the latest release of a Highcharts major version, so it can
     # change without a commit here
