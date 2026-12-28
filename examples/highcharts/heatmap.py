@@ -59,7 +59,10 @@ data = [
     [9, 4, 91]
 ]
 
-H.add_data_set(data, )
+H.add_data_set(data, series_type='heatmap', borderWidth=1, dataLabels={
+    'enabled': True,
+    'color': '#000000'
+})
 
 H.set_options('chart', {
     'type': 'heatmap',

@@ -1,4 +1,5 @@
 """Fixtures shared by all tests."""
+import ast
 import io
 import json
 import os
@@ -42,6 +43,20 @@ def run_example(tmpdir):
         with tmpdir.as_cwd():
             exec(code, namespace)
         return namespace['H']
+    return run
+
+
+@pytest.fixture
+def run_notebook():
+    """Run an example notebook, and return the chart on the last line of its last cell."""
+    def run(path):
+        with io.open(path, encoding='utf-8') as f:
+            cells = [cell for cell in json.load(f)['cells'] if cell['cell_type'] == 'code']
+        code = ast.parse('\n'.join(''.join(cell['source']) for cell in cells).encode('utf-8'), path)
+        last = ast.Expression(code.body.pop().value)
+        namespace = {'__name__': '__main__'}
+        exec(compile(code, path, 'exec'), namespace)
+        return eval(compile(last, path, 'eval'), namespace)
     return run
 
 
