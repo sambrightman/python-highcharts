@@ -47,6 +47,27 @@ CLASSES = {'chart': Highchart, 'stockChart': Highstock, 'mapChart': Highmap}
 TYPES = {Highchart: highchart_types, Highstock: highstock_types, Highmap: highmap_types}
 # These hold data, not options with names that the package could know
 WHOLE_OPTIONS = [('chart', 'map'), ('data',), ('dataTable',), ('mapView',)]
+# Options and series types that a demo made up for its own code
+OWN_OPTIONS = {
+    'highcharts/accessible-line': ['website'],
+    'highcharts/advanced-accessible': ['series type lowmedhigh'],
+    'highcharts/bar-force': ['headSize'],
+    'highcharts/column-comparison': ['countries'],
+    'highcharts/donut-chart': ['chart.custom'],
+    'highcharts/flame': ['series type flame'],
+    'highcharts/line-custom-entrance-animation': ['plotLines.animation'],
+    'highcharts/neural-network': ['xAxis.custom'],
+    'stock/candlestick-volume-width': ['baseVolume'],
+    'stock/rangeselector-datagrouping': ['_navigator'],
+}
+# Options without any effect. None is in the documentation or read by the code of any major
+# version since 4, except for fillOpacity, which these types do not use.
+NO_EFFECT = [
+    'plotOptions.scatter.depth', 'plotOptions.scatter.height', 'plotOptions.scatter.width',
+    'plotOptions.series.type', 'rangeSelector.animate', 'series(dependencywheel).fillOpacity',
+    'series(line).fillOpacity', 'tooltip.zIndex', 'xAxis.gapGridLineWidth',
+    'xAxis.labels.animate', 'yAxis.name',
+]
 MAX_ITEMS = 5  # of each array. The rest of the data tells us nothing new.
 
 # Runs between Highcharts' scripts and the demo's
@@ -332,8 +353,19 @@ class Report:
         self.reasons = {}
         self.known = {}
         self.works = set()
+        self.ignored = set()
+
+    def ignore(self, demo, cls, option):
+        """Whether to ignore an option because it is not one of Highcharts'."""
+        text = '.%s.' % option.replace('[]', '')
+        if any('.%s.' % name in text for name in NO_EFFECT + OWN_OPTIONS.get(demo, [])):
+            self.ignored.add((cls, option))
+            return True
+        return False
 
     def check(self, demo, cls, prefix, path, value, function, *args):
+        if self.ignore(demo, cls, prefix + show(path)):
+            return
         # The result depends on the kind of value, but hardly on the value itself
         key = (cls, prefix, path, 'js' if is_js(value) else type(value).__name__)
         if key not in self.known:
@@ -353,7 +385,7 @@ class Report:
     def chart(self, demo, cls, options):
         known = cls().options
         for key, value in options.items():
-            if key == 'series':
+            if key == 'series' or self.ignore(demo, cls, key):
                 continue
             if key not in known and not accepts_group(cls, key):
                 row = (cls.__name__, 'refused', key)
@@ -377,6 +409,8 @@ class Report:
                     self.series(demo, cls, series.get('type') or default, series)
 
     def series(self, demo, cls, kind, series):
+        if self.ignore(demo, cls, 'series type %s' % kind):
+            return
         if kind not in TYPES[cls].PLOT_OPTION_ALLOWED_ARGS:
             row = (cls.__name__, 'refused', 'series type %s' % kind)
             self.demos[row].add(demo)
@@ -432,8 +466,8 @@ def main():
             report.chart(name, CLASSES[chart['kind']], chart['options'])
 
     missing = [(name, demo['errors']) for name, demo in demos.items() if not demo['charts']]
-    print('Highcharts %s: %d demos, %d without a chart. %d different options work.' % (
-        VERSION, len(demos), len(missing), len(report.works)))
+    print('Highcharts %s: %d demos, %d without a chart. %d different options work, and %d are '
+          'ignored.' % (VERSION, len(demos), len(missing), len(report.works), len(report.ignored)))
     if missing:
         print('Those without a chart may need a service or product that is not available here:')
     for name, errors in missing:
