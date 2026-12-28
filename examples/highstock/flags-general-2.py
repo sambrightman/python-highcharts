@@ -17,7 +17,7 @@ from highcharts.highstock.highstock_helper import json_loader
 H = Highstock()
 
 data_url = 'https://www.highcharts.com/samples/data/usdeur.json'
-data = json_loader(data_url) 
+data = json_loader(data_url)
 
 data2 = [{
         'x' : datetime.datetime(2015, 6, 8),

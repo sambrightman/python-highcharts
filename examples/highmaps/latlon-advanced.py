@@ -44,9 +44,9 @@ for item in data:
 
 H.add_map_data(geojson, name='Basemap' ,borderColor='#606060',
             nullColor='rgba(200, 200, 200, 0.2)',
-            showInLegend=False) 
+            showInLegend=False)
 H.add_data_set(geojson_handler(geojson, 'mapline'),
-    'mapline','Separators', showInLegend=False, enableMouseTracking=False)    
+    'mapline','Separators', showInLegend=False, enableMouseTracking=False)
 H.add_data_set(data,'mapbubble','Cities', dataLabels={
                     'enabled': True,
                     'format': '{point.capital}'

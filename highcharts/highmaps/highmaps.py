@@ -36,7 +36,7 @@ jinja2_env = Environment(lstrip_blocks=True, trim_blocks=True, loader=pl)
 
 template_content = jinja2_env.get_template(CONTENT_FILENAME)
 template_page = jinja2_env.get_template(PAGE_FILENAME)
-    
+
 class Highmap(object):
     """
     Highcharts Base class.
@@ -70,7 +70,7 @@ class Highmap(object):
         # An Instance of Jinja2 template
         self.template_page_highcharts = template_page
         self.template_content_highcharts = template_content
-        
+
         # Set Javascript src
         # cdn_url is laid out as in the npm package. highmaps.js includes highcharts.js.
         self.cdn_url = kwargs.get('cdn_url', DEFAULT_CDN_URL).rstrip('/')
@@ -127,7 +127,7 @@ class Highmap(object):
         self.containerheader = u''
         # Loading message
         self.loading = 'Loading....'
-        
+
 
         # Bind Base Classes to self
         self.options = {
@@ -212,7 +212,7 @@ class Highmap(object):
 
     def add_data_set(self, data, series_type="map", name=None, is_coordinate = False, **kwargs):
         """set data for series option in highmaps """
-        
+
         self.data_set_count += 1
         if not name:
             name = "Series %d" % self.data_set_count
@@ -230,19 +230,19 @@ class Highmap(object):
             kwargs.update({'mapData': self.map})
 
         series_data = Series(data, series_type=series_type, **kwargs)
-       
+
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.data_temp.append(series_data)
 
 
     def add_drilldown_data_set(self, data, series_type, id, **kwargs):
-        """set data for drilldown option in highmaps 
-        id must be input and corresponding to drilldown arguments in data series 
+        """set data for drilldown option in highmaps
+        id must be input and corresponding to drilldown arguments in data series
         """
         self.drilldown_data_set_count += 1
         if self.drilldown_flag == False:
             self.drilldown_flag = True
-        
+
         kwargs.update({'id':id})
         series_data = Series(data, series_type=series_type, **kwargs)
         series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
@@ -285,7 +285,7 @@ class Highmap(object):
             else:
                 self.jscript_end = js_script
         else:
-            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'" 
+            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'"
                                 % js_loc)
 
 
@@ -309,7 +309,7 @@ class Highmap(object):
 
 
     def set_map_source(self, map_src, jsonp_map = False):
-        """set map data 
+        """set map data
         use if the mapData is loaded directly from a https source
         the map_src is the https link for the mapData
         geojson (from jsonp) or .js formates are acceptable
@@ -318,7 +318,7 @@ class Highmap(object):
 
         if not map_src:
             raise OptionTypeError("No map source input, please refer to: https://code.highcharts.com/mapdata/")
-        
+
         if  jsonp_map:
             self.jsonp_map_flag = True
             self.map = 'geojson'
@@ -365,7 +365,7 @@ class Highmap(object):
 
     def _get_jsmap_name(self, url):
         """return 'name' of the map in .js format"""
-        
+
         # code.highcharts.com refuses the default urllib user agent
         ret = urlopen(Request(url, headers={'User-Agent': 'Mozilla/5.0'}))
         return ret.read().decode('utf-8').split('=')[0].replace(" ", "") #return the name of map file, Ex. 'Highcharts.maps["xxx/xxx"]'
@@ -376,10 +376,10 @@ class Highmap(object):
 
         self.buildcontainer()
         self.option = json.dumps(self.options, cls = HighchartsEncoder)
-        self.setoption = json.dumps(self.setOptions, cls = HighchartsEncoder) 
+        self.setoption = json.dumps(self.setOptions, cls = HighchartsEncoder)
         self.data = json.dumps(self.data_temp, cls = HighchartsEncoder)
-        
-        if self.drilldown_flag: 
+
+        if self.drilldown_flag:
             self.drilldown_data = json.dumps(self.drilldown_data_temp, cls = HighchartsEncoder)
         self._htmlcontent = self.template_content_highcharts.render(chart=self).encode('utf-8')
 
@@ -398,7 +398,7 @@ class Highmap(object):
     def buildhtmlheader(self):
         """generate HTML header content"""
         #Highcharts lib/ needs to make sure it's up to date
-        
+
         if self.drilldown_flag:
             self.add_JSsource(self.cdn_url + '/modules/drilldown.js')
 
@@ -443,7 +443,7 @@ class Highmap(object):
         htmlsrcdoc = re.sub(' +', ' ', htmlsrcdoc)
         width = int(self.options['chart'].__dict__['width']) if self.options['chart'].__dict__.get('width') else 820
         height = int(self.options['chart'].__dict__['height']) if self.options['chart'].__dict__.get('height') else 520
-        
+
         if self.options['chart'].__dict__.get('options3d'):
             if len(htmlsrcdoc) < 99965000 :
                 return '<iframe style="border:0;outline:none;overflow:hidden" src="data:text/html,'+ htmlsrcdoc + '" height=' + str(height) + \
@@ -452,7 +452,7 @@ class Highmap(object):
                 return '<iframe style="border:0;outline:none;overflow:hidden" srcdoc="'+ htmlsrcdoc + '" height='+ str(height) + ' width=' + str(width) + '></iframe>'
         else:
             return '<iframe style="border:0;outline:none;overflow:hidden" srcdoc="'+ htmlsrcdoc + '" height='+ str(height) + ' width=' + str(width) + '></iframe>'
-    
+
     def __str__(self):
         """return htmlcontent"""
         #self.buildhtml()
@@ -461,11 +461,11 @@ class Highmap(object):
     def save_file(self, filename = 'Map'):
         """ save htmlcontent as .html file """
         filename = filename + '.html'
-        
+
         with io.open(filename, 'w', encoding='utf-8') as f:
             #self.buildhtml()
             f.write(self.htmlcontent)
-        
+
         f.closed
 
 class HighchartsEncoder(json.JSONEncoder):
@@ -487,7 +487,7 @@ class HighchartsEncoder(json.JSONEncoder):
         elif isinstance(obj, BaseOptions):
             return obj.__jsonable__()
         elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction) \
-            or isinstance(obj, MapObject): 
+            or isinstance(obj, MapObject):
             return obj.__jsonable__()
         elif isinstance(obj, SeriesOptions) or isinstance(obj, Series):
             return obj.__jsonable__()

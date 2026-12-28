@@ -32,7 +32,7 @@ jinja2_env = Environment(lstrip_blocks=True, trim_blocks=True, loader=pl)
 
 template_content = jinja2_env.get_template(CONTENT_FILENAME)
 template_page = jinja2_env.get_template(PAGE_FILENAME)
-    
+
 
 # Series that Highcharts can calculate from another one, and the scripts they need
 INDICATOR_SCRIPTS = {
@@ -74,7 +74,7 @@ class Highstock(object):
         # an Instance of Jinja2 template
         self.template_page_highcharts = template_page
         self.template_content_highcharts = template_content
-        
+
         # Base URL of the Highcharts scripts, laid out as in the npm package
         self.cdn_url = kwargs.get('cdn_url', DEFAULT_CDN_URL).rstrip('/')
         self.offline = kwargs.get("offline", False)
@@ -105,7 +105,7 @@ class Highstock(object):
         self.jsonp_data_sources = [] # (index in data_temp, url) of each JSONP series
         self.jsonp_navi_flag = False
         self.jsonp_navi_url = None
-        
+
         # javascript
         self.jscript_head_flag = False
         self.jscript_head = kwargs.get('jscript_head', None)
@@ -236,10 +236,10 @@ class Highstock(object):
         """
         if not self.jsonp_data_flag:
             self.jsonp_data_flag = True
-            
+
             if data_name == 'data':
                 data_name = 'json_'+ data_name
-            
+
             self.jsonp_data = data_name
         self.add_data_set(RawJavaScriptText(self.jsonp_data), series_type, name=name, **kwargs)
         self.jsonp_data_sources.append((len(self.data_temp) - 1, json.dumps(data_src)))
@@ -250,7 +250,7 @@ class Highstock(object):
 
         self.navi_seri_flag = True
         series_data = Series(data, series_type=series_type, **kwargs)
-        series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())           
+        series_data.__options__().update(SeriesOptions(series_type=series_type, **kwargs).__options__())
         self.navi_seri_temp = series_data
 
     def add_navi_series_from_jsonp(self, data_src=None, data_name='json_data', series_type="line", **kwargs):
@@ -264,12 +264,12 @@ class Highstock(object):
 
         if not self.jsonp_data_flag:
             self.jsonp_data_flag = True
-            
+
             if data_name == 'data':
                 data_name = 'json_'+ data_name
-            
+
             self.jsonp_data = data_name
-        
+
         self.add_navi_series(RawJavaScriptText(self.jsonp_data), series_type, **kwargs)
 
 
@@ -290,7 +290,7 @@ class Highstock(object):
             else:
                 self.jscript_end = js_script
         else:
-            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'" 
+            raise OptionTypeError("Not An Accepted script location: %s, either 'head' or 'end'"
                                 % js_loc)
 
 
@@ -305,7 +305,7 @@ class Highstock(object):
                 self.options[option_type].update(**each_dict)
         elif option_type == 'colors':
             self.options["colors"].set_colors(option_dict) # option_dict should be a list
-        elif option_type in ["global" , "lang"]: #Highcharts.setOptions: 
+        elif option_type in ["global" , "lang"]: #Highcharts.setOptions:
             self.setOptions[option_type].update_dict(**option_dict)
         else:
             self.options[option_type].update_dict(**option_dict)
@@ -327,7 +327,7 @@ class Highstock(object):
 
         self.buildcontainer()
         self.option = json.dumps(self.options, cls = HighchartsEncoder)
-        self.setoption = json.dumps(self.setOptions, cls = HighchartsEncoder) 
+        self.setoption = json.dumps(self.setOptions, cls = HighchartsEncoder)
         self.data = json.dumps(self.data_temp, cls = HighchartsEncoder)
 
         # DEM 2017/04/25: Make 'data' available as an array
@@ -335,7 +335,7 @@ class Highstock(object):
         # ... which is useful for looping over multiple data sources
         self.data_list = [json.dumps(x, cls = HighchartsEncoder) for x in self.data_temp]
 
-        if self.navi_seri_flag:        
+        if self.navi_seri_flag:
             self.navi_seri = json.dumps(self.navi_seri_temp, cls = HighchartsEncoder)
 
         if self.jsonp_navi_flag and not self.jsonp_navi_url:
@@ -364,7 +364,7 @@ class Highstock(object):
         self.content = self._htmlcontent.decode('utf-8') # need to ensure unicode
         self._htmlcontent = self.template_page_highcharts.render(chart=self)
         return self._htmlcontent
-        
+
 
     def buildhtmlheader(self):
         """generate HTML header content"""
@@ -410,7 +410,7 @@ class Highstock(object):
         htmlsrcdoc = re.sub(' +', ' ', htmlsrcdoc)
         width = int(self.options['chart'].__dict__['width']) if self.options['chart'].__dict__.get('width') else 820
         height = int(self.options['chart'].__dict__['height']) if self.options['chart'].__dict__.get('height') else 520
-        
+
         if self.options['chart'].__dict__.get('options3d'):
             if len(htmlsrcdoc) < 99965000 :
                 return '<iframe style="border:0;outline:none;overflow:hidden" src="data:text/html,'+ htmlsrcdoc + '" height=' + str(height) + \
@@ -428,11 +428,11 @@ class Highstock(object):
     def save_file(self, filename = 'StockChart'):
         """ save htmlcontent as .html file """
         filename = filename + '.html'
-        
+
         with io.open(filename, 'w', encoding='utf-8') as f:
             #self.buildhtml()
             f.write(self.htmlcontent)
-        
+
         f.closed
 
 class HighchartsEncoder(json.JSONEncoder):
@@ -453,7 +453,7 @@ class HighchartsEncoder(json.JSONEncoder):
             return RawJavaScriptText(obj)
         elif isinstance(obj, BaseOptions) or isinstance(obj, MultiAxis):
             return obj.__jsonable__()
-        elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction): 
+        elif isinstance(obj, CSSObject) or isinstance(obj, Formatter) or isinstance(obj, JSfunction):
             return obj.__jsonable__()
         elif isinstance(obj, SeriesOptions) or isinstance(obj, Series):
             return obj.__jsonable__()

@@ -13,7 +13,7 @@ data = json_loader(data_url)
 ohlc = []
 volume = []
 groupingUnits = [
-['week', [1]], 
+['week', [1]],
 ['month', [1, 2, 3, 4, 6]]
 ]
 
@@ -30,7 +30,7 @@ for i in range(len(data)):
     volume.append(
         [
         data[i][0], # the date
-        data[i][5]  # the volume 
+        data[i][5]  # the volume
         ]
     )
 

@@ -29,7 +29,7 @@ options = {
         'labels': {
             'step': 1
         }
-    }, { 
+    }, {
         'opposite': True,
         'reversed': False,
         'categories': categories,

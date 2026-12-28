@@ -29,7 +29,7 @@ data = [{
         'name': "Proprietary or Undetectable",
         'y': 0.2
     }]
-    
+
 options = {
 		'chart': {
             'plotBackgroundColor': None,

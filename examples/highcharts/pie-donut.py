@@ -93,7 +93,7 @@ for i in range(len(data)):
         })
 
     drillDataLen = len(data[i]['drilldown']['data'])
-    for j in range(drillDataLen): 
+    for j in range(drillDataLen):
 
         brightness = 0.2 - (j / drillDataLen) / 5;
         versionsData.append({
@@ -101,7 +101,7 @@ for i in range(len(data)):
             'y': data[i]['drilldown']['data'][j],
             'color': 'Highcharts.color(' + data[i]['color'] + ').brighten(' + str(brightness) + ').get()'
         })
-        
+
 H.set_dict_options(options)
 
 H.add_data_set(browserData, 'pie', 'Browsers', size='60%',

@@ -17,7 +17,7 @@ H.add_data_set(data_Berlin, 'line', 'Berlin')
 H.add_data_set(data_London, 'line', 'London')
 
 H.set_options('chart', {'zoomType': 'x'})
-H.set_options('xAxis', {'categories': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+H.set_options('xAxis', {'categories': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
 	'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']})
 
 H.set_options('yAxis',{ 'title': { 'text': 'Temperature (°C)'},

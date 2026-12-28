@@ -50,7 +50,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderWidth": [int, float, basestring],
-    "dashStyle": basestring,  
+    "dashStyle": basestring,
     "joinBy": [basestring, list],
     "legendIndex": [int, float],
     "mapData": (MapObject, list, basestring),
@@ -65,7 +65,7 @@ PLOT_OPTION_ALLOWED_ARGS = {
     "boostThreshold": int,
     "borderColor": (ColorObject, basestring, dict),
     "borderWidth": [int, float, basestring],
-    "displayNegative": bool, 
+    "displayNegative": bool,
     "joinBy": [basestring, list],
     "legendIndex": [int, float],
     "mapData": (MapObject, list, basestring),
@@ -188,17 +188,17 @@ class SeriesOptions(object):
                             else:
                                 self.__options__()[k].__options__().update(v)
                         else:
-                            self.__options__().update({k:allowed_args[k][0](**v)}) 
+                            self.__options__().update({k:allowed_args[k][0](**v)})
 
                     elif isinstance(allowed_args[k], tuple) and isinstance(allowed_args[k][0](), ArrayObject):
-                        # update array 
+                        # update array
                         if isinstance(v, dict):
                             self.__dict__[k].append(allowed_args[k][0](**v))
                         elif isinstance(v, list):
                             for item in v:
                                 self.__dict__[k].append(allowed_args[k][0](**item))
                         else:
-                            OptionTypeError("Not An Accepted Input Type: %s" % type(v))        
+                            OptionTypeError("Not An Accepted Input Type: %s" % type(v))
 
                     elif isinstance(allowed_args[k], tuple) and \
                         (isinstance(allowed_args[k][0](), CSSObject) or isinstance(allowed_args[k][0](), SVGObject)):
@@ -207,7 +207,7 @@ class SeriesOptions(object):
                                 self.__dict__[k].__options__().update({key:value})
                         else:
                             self.__dict__.update({k:allowed_args[k][0](**v)})
-                        
+
                         v = self.__dict__[k].__options__()
                         # upating object
                         if isinstance(v, dict):
@@ -223,11 +223,11 @@ class SeriesOptions(object):
                             self.__dict__.update({k:allowed_args[k][0](v)})
                     else:
                         self.__dict__.update({k:v})
-            else: 
+            else:
                 print(k,v)
                 if not self.suppress_errors:
                     raise OptionTypeError("Option Type Mismatch: Expected: %s" % (allowed_args[k],))
-                
+
 
     def process_kwargs(self, kwargs, series_type):
         allowed_args = PLOT_OPTION_ALLOWED_ARGS[series_type]
@@ -249,12 +249,12 @@ class SeriesOptions(object):
                         elif isinstance(v, CommonObject) or isinstance(v, ArrayObject) or \
                             isinstance(v, CSSObject) or isinstance(v, SVGObject) or isinstance(v, ColorObject) or \
                             isinstance(v, JSfunction) or isinstance(v, Formatter) or isinstance(v, datetime.datetime):
-                            self.__dict__.update({k:v})                           
+                            self.__dict__.update({k:v})
                         else:
                             self.__dict__.update({k:allowed_args[k][0](v)})
                     else:
-                        self.__dict__.update({k:v})          
-                else: 
+                        self.__dict__.update({k:v})
+                else:
                     print(k,v)
                     if not self.suppress_errors:
                         raise OptionTypeError("Option Type Mismatch: Expected: %s" % (allowed_args[k],))
@@ -274,8 +274,8 @@ class Series(object):
 
     def __init__(self, data, series_type="line", suppress_errors=False, **kwargs):
 
-        # List of dictionaries. Each dict contains data and properties, 
-        # which need to handle before construct the object for series 
+        # List of dictionaries. Each dict contains data and properties,
+        # which need to handle before construct the object for series
         if isinstance(data, list):
             for item in data:
                 if isinstance(item, dict):
@@ -286,18 +286,18 @@ class Series(object):
                                     if isinstance(v, dict):
                                         item.update({k:DATA_SERIES_ALLOWED_OPTIONS[k][0](**v)})
                                     elif isinstance(v, datetime.datetime):
-                                        item.update({k:v})                            
+                                        item.update({k:v})
                                     else:
                                         item.update({k:DATA_SERIES_ALLOWED_OPTIONS[k][0](v)})
                                 else:
                                     item.update({k:v})
-                        
+
         self.__dict__.update({
           "data": data,
           "type": series_type,
           })
 
-        # Series propertie can be input as kwargs, which is handled here 
+        # Series propertie can be input as kwargs, which is handled here
         for k, v in kwargs.items():
             if k in DATA_SERIES_ALLOWED_OPTIONS:
                 if SeriesOptions.__validate_options__(k,v,DATA_SERIES_ALLOWED_OPTIONS[k]):
@@ -305,15 +305,15 @@ class Series(object):
                         if isinstance(v, dict):
                             self.__dict__.update({k:DATA_SERIES_ALLOWED_OPTIONS[k][0](**v)})
                         elif isinstance(v, datetime.datetime):
-                            self.__dict__.update({k:v})                            
+                            self.__dict__.update({k:v})
                         else:
                             self.__dict__.update({k:DATA_SERIES_ALLOWED_OPTIONS[k][0](v)})
                     else:
                         self.__dict__.update({k:v})
-                else: 
+                else:
                     if not suppress_errors:
                         raise OptionTypeError("Option Type Mismatch: Expected: %s" % (DATA_SERIES_ALLOWED_OPTIONS[k],))
-            
+
     def __jsonable__(self):
         return self.__dict__
 

@@ -26,7 +26,7 @@ options = {
             'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
         'crosshair': True
     }],
-    'yAxis': [{ 
+    'yAxis': [{
         'labels': {
             'format': '{value}°C',
             'style': {
@@ -41,7 +41,7 @@ options = {
         },
         'opposite': True
 
-    }, { 
+    }, {
         'gridLineWidth': 0,
         'title': {
             'text': 'Rainfall',
@@ -56,7 +56,7 @@ options = {
             }
         }
 
-    }, { 
+    }, {
         'gridLineWidth': 0,
         'title': {
             'text': 'Sea-Level Pressure',
@@ -74,7 +74,7 @@ options = {
     }],
     'tooltip': {
         'shared': True,
-        
+
     },
     'legend': {
         'layout': 'vertical',

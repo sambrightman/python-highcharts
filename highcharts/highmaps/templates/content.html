@@ -35,7 +35,7 @@
         {% if chart.drilldown_flag %}
         	var drilldowndata = {{chart.drilldown_data}};
         	option.drilldown.series = drilldowndata;
-        {% endif %} 
+        {% endif %}
 
             var chart = new Highcharts.Map(option);
 
@@ -49,7 +49,7 @@
 
         {% if chart.jsonp_map_flag %}
             });
-        {% endif %} 
+        {% endif %}
         {% for source in chart.jsonp_data_sources %}
             });
         {% endfor %}

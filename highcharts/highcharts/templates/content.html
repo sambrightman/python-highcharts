@@ -23,7 +23,7 @@
         {% if chart.drilldown_flag %}
             var drilldowndata = {{chart.drilldown_data}};
             option.drilldown.series = drilldowndata;
-        {% endif %} 
+        {% endif %}
 
             var data = {{chart.inline_data}};
             option.series = data;
@@ -56,7 +56,7 @@
 
                 $(document).bind({
                     'mousemove.hc touchdrag.hc': function (e) {
-                        
+
                         newBeta = beta + (posX - e.pageX) / sensitivity;
                         chart.options.chart.options3d.beta = newBeta;
 

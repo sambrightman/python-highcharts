@@ -132,7 +132,7 @@ data =  [ # copy dataset from https://www.highcharts.com/samples/data/usdeur.jso
     0.714, 0.7119, 0.7129, 0.7129, 0.7049, 0.7095
 ]
 
-H.add_data_set(data, 'area', 'USD to EUR', pointInterval=24 * 3600 * 1000, 
+H.add_data_set(data, 'area', 'USD to EUR', pointInterval=24 * 3600 * 1000,
 	pointStart=datetime.datetime(2006,1,1))
 H.set_options('plotOptions', {
             'area': {

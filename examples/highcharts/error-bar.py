@@ -17,7 +17,7 @@ options = {
     'xAxis': [{
         'categories': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     }],
-    'yAxis': [{ 
+    'yAxis': [{
         'labels': {
             'format': '{value} °C',
             'style': {
@@ -30,7 +30,7 @@ options = {
                 'color': 'Highcharts.getOptions().colors[1]'
             }
         }
-    }, { 
+    }, {
         'title': {
             'text': 'Rainfall',
             'style': {
@@ -72,4 +72,3 @@ H.add_data_set(data4, 'errorbar', 'Temperature error', tooltip = {
             })
 
 H.htmlcontent
-

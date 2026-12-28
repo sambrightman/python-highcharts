@@ -10,16 +10,16 @@ In highmaps, the map data can be input in multiple ways:
 
 1. add_map_data method: (recommended)
     add_map_data(geojson, **kwargs)
-    set map directly to the input (geojson) data 
+    set map directly to the input (geojson) data
     geojson is the map data in geojson format
 
 2. set_map_source method:
     set_map_source(map_src, jsonp_map = False)
     map_src is the url (https) where map data is located,
-    it is recommended to get map data from highcharts' map collection: 
+    it is recommended to get map data from highcharts' map collection:
     https://code.highcharts.com/mapdata/
     jsonp_map is boolean parameter if mapdata is loaded from jsonp
-    geojson (from jsonp) or .js are accepted formats. 
+    geojson (from jsonp) or .js are accepted formats.
     default is javascript (.js) format (from highcharts)
 
 The following example is from Highmaps Demos
@@ -30,10 +30,10 @@ from highcharts import Highmap
 H = Highmap(width = 650, height = 500)
 
 options = { # construct option dict
-                                   
+
     'chart' :{ 'renderTo' : 'container'
     },
-                           
+
     'title' : {
         'text' : 'GeoJSON in Highmaps'
     },
@@ -47,9 +47,9 @@ options = { # construct option dict
 
     'colorAxis': {
     },
-} 
+}
 
-data = [ # input dataset 
+data = [ # input dataset
     {
         "code": "DE.SH",
         "value": 728

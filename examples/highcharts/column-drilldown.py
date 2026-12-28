@@ -8,7 +8,7 @@ from highcharts import Highchart
 H = Highchart(width=850, height=400)
 
 """
-Drilldown chart can be created using add_drilldown_data_set method: 
+Drilldown chart can be created using add_drilldown_data_set method:
 
 add_drilldown_data_set(data, series_type, id, **kwargs):
 id is the drilldown parameter in upperlevel dataset (Ex. drilldown parameters in data)
@@ -64,7 +64,7 @@ data_2 = [
     ["v37.0", 0.38],
     ["v33.0", 0.19],
     ["v34.0", 0.14],
-    ["v30.0", 0.14]      
+    ["v30.0", 0.14]
 ]
 
 data_3 = [
@@ -130,10 +130,10 @@ options = {
     'tooltip': {
         'headerFormat': '<span style="font-size:11px">{series.name}</span><br>',
         'pointFormat': '<span style="color:{point.color}">{point.name}</span>: <b>{point.y:.2f}%</b> of total<br/>'
-    }, 
-    
+    },
+
 }
-   
+
 H.set_dict_options(options)
 
 H.add_data_set(data, 'column', "Brands", colorByPoint= True)
